@@ -1,0 +1,3771 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Gestão de Pedidos B2B</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 antialiased selection:bg-indigo-600 selection:text-white">
+  <!-- Container principal da aplicação -->
+  <div id="app"></div>
+
+  <!-- Toast de notificações -->
+  <div
+    id="toast-container"
+    class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none no-print"
+  ></div>
+
+  <!-- Modal: Motivo de Barrado no Financeiro -->
+  <div
+    id="financial-block-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 no-print"
+  >
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800">
+            Barrado no Financeiro
+          </span>
+          <h3 class="text-lg font-bold text-slate-900 mt-1">Informar Motivo do Bloqueio</h3>
+          <p id="financial-block-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button
+          type="button"
+          onclick="closeFinancialBlockModal()"
+          class="text-slate-400 hover:text-slate-700 font-bold text-lg leading-none p-1 cursor-pointer"
+          aria-label="Fechar modal"
+        >
+          &times;
+        </button>
+      </div>
+
+      <form onsubmit="confirmFinancialBlock(event)" class="space-y-4">
+        <input type="hidden" id="financial-block-order-id" />
+        <div>
+          <label for="financial-block-reason-input" class="block text-xs font-semibold text-slate-700 mb-1">
+            Motivo do bloqueio financeiro <span class="text-rose-600">*</span>
+          </label>
+          <textarea
+            id="financial-block-reason-input"
+            rows="3"
+            required
+            placeholder="Ex: Limite de crédito excedido ou título em aberto..."
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button
+            type="button"
+            onclick="closeFinancialBlockModal()"
+            class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 transition cursor-pointer"
+          >
+            Confirmar Barrado
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Motivo de Cancelamento de Pedido -->
+  <div
+    id="cancel-order-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 no-print"
+  >
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800">
+            Cancelamento de Pedido
+          </span>
+          <h3 class="text-lg font-bold text-slate-900 mt-1">Motivo do Cancelamento</h3>
+          <p id="cancel-order-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button
+          type="button"
+          onclick="closeCancelOrderModal()"
+          class="text-slate-400 hover:text-slate-700 font-bold text-lg leading-none p-1 cursor-pointer"
+          aria-label="Fechar modal"
+        >
+          &times;
+        </button>
+      </div>
+
+      <form onsubmit="confirmCancelOrder(event)" class="space-y-4">
+        <input type="hidden" id="cancel-order-id" />
+        <div>
+          <label for="cancel-order-reason-input" class="block text-xs font-semibold text-slate-700 mb-1">
+            Descreva o motivo do cancelamento <span class="text-rose-600">*</span>
+          </label>
+          <textarea
+            id="cancel-order-reason-input"
+            rows="3"
+            required
+            placeholder="Ex: Cliente desistiu da compra, pedido duplicado ou produto indisponível..."
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-rose-500 focus:outline-none"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button
+            type="button"
+            onclick="closeCancelOrderModal()"
+            class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+          >
+            Voltar
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition cursor-pointer"
+          >
+            Confirmar Cancelamento
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Cliente / CNPJ / Nº Mercos -->
+  <div
+    id="edit-order-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 no-print"
+  >
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">
+            Editar Dados do Pedido
+          </span>
+          <h3 class="text-lg font-bold text-slate-900 mt-1">Atualizar Cliente, CNPJ e Nº Mercos</h3>
+          <p id="edit-order-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button
+          type="button"
+          onclick="closeEditOrderModal()"
+          class="text-slate-400 hover:text-slate-700 font-bold text-lg leading-none p-1 cursor-pointer"
+          aria-label="Fechar modal"
+        >
+          &times;
+        </button>
+      </div>
+
+      <form onsubmit="confirmEditOrder(event)" class="space-y-3.5">
+        <input type="hidden" id="edit-order-id" />
+        <div>
+          <label for="edit-order-client" class="block text-xs font-semibold text-slate-700 mb-1">
+            Nome do Cliente <span class="text-rose-600">*</span>
+          </label>
+          <input
+            id="edit-order-client"
+            type="text"
+            required
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="edit-order-cnpj" class="block text-xs font-semibold text-slate-700 mb-1">
+            CNPJ <span class="text-rose-600">*</span>
+          </label>
+          <input
+            id="edit-order-cnpj"
+            type="text"
+            required
+            oninput="this.value = formatCNPJ(this.value)"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="edit-order-mercos" class="block text-xs font-semibold text-slate-700 mb-1">
+            Número Mercos
+          </label>
+          <input
+            id="edit-order-mercos"
+            type="text"
+            placeholder="Ex: MRC-10293"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onclick="closeEditOrderModal()"
+            class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition cursor-pointer"
+          >
+            Salvar Alterações
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ==================== CONSTANTES E DADOS INICIAIS ====================
+    const STORAGE_KEYS = {
+      ORDERS: 'b2b_orders_v8',
+      BRANDS: 'b2b_brands_v7',
+      SELLERS: 'b2b_sellers_v7',
+      ADMINS: 'b2b_admins_v2',
+      SESSION: 'b2b_session_v7'
+    };
+
+    const MAX_CATALOG_FILES_PER_BRAND = 10;
+
+    const INITIAL_ADMINS = [
+      {
+        id: 'adm-1',
+        name: 'Administrador',
+        email: 'adm@empresa.com',
+        sector: 'Operações / Faturamento',
+        active: true
+      }
+    ];
+
+    const INITIAL_BRANDS = [
+      {
+        id: 'brand-1',
+        name: 'Horizonte Casa & Mesa',
+        description: 'Utensílios domésticos, linha gourmet e organização residencial.',
+        catalogFiles: [
+          {
+            id: 'cat-101',
+            name: 'catalogo_horizonte_2026.pdf',
+            sizeLabel: '2.4 MB',
+            uploadedAt: '08/12/2026 14:20',
+            dataUrl: ''
+          }
+        ],
+        updatedAt: '08/12/2026 14:20'
+      },
+      {
+        id: 'brand-2',
+        name: 'Verve Moda',
+        description: 'Moda casual, alfaiataria leve e acessórios sazonais.',
+        catalogFiles: [
+          {
+            id: 'cat-102',
+            name: 'tabela_verve_primavera.xlsx',
+            sizeLabel: '890 KB',
+            uploadedAt: '09/12/2026 09:00',
+            dataUrl: ''
+          }
+        ],
+        updatedAt: '09/12/2026 09:00'
+      },
+      {
+        id: 'brand-3',
+        name: 'Norte Ferramentas',
+        description: 'Ferramentas manuais, elétricas e equipamentos industriais.',
+        catalogFiles: [],
+        updatedAt: '07/12/2026 16:45'
+      },
+      {
+        id: 'brand-4',
+        name: 'Solaris Iluminação',
+        description: 'Luminárias LED, spots arquitetônicos e peças decorativas.',
+        catalogFiles: [],
+        updatedAt: '06/12/2026 11:10'
+      }
+    ];
+
+    const INITIAL_SELLERS = [
+      { id: 'seller-1', name: 'Carlos Mendes', email: 'carlos@empresa.com', region: 'Sul / Sudeste', active: true },
+      { id: 'seller-2', name: 'Juliana Rocha', email: 'juliana@empresa.com', region: 'Sudeste', active: true },
+      { id: 'seller-3', name: 'Rafael Lima', email: 'rafael@empresa.com', region: 'Nordeste', active: true }
+    ];
+
+    const INITIAL_ORDERS = [
+      {
+        id: 101,
+        createdAt: '09/12/2026 08:40',
+        sellerName: 'Carlos Mendes',
+        brand: 'Horizonte Casa & Mesa',
+        clientName: 'Mercado Bom Preço Ltda',
+        cnpj: '12.345.678/0001-90',
+        mercosNumber: '',
+        isKit: false,
+        obs: 'Entrega programada para manhã.',
+        status: 'Pendente',
+        statusOption: '',
+        isBlocked: false,
+        financialBlockReason: '',
+        isAuthorizedBySeller: false,
+        cancelReason: '',
+        sellerAttachment: 'pedido_horizonte_aurora.pdf',
+        adminAttachment: '',
+        statusHistory: [
+          { time: '09/12/2026 08:40', text: 'Pedido criado pelo vendedor (Status inicial: Pendente)' }
+        ]
+      },
+      {
+        id: 102,
+        createdAt: '09/12/2026 09:10',
+        sellerName: 'Juliana Rocha',
+        brand: 'Verve Moda',
+        clientName: 'Boutique Estrela do Sul',
+        cnpj: '98.765.432/0001-11',
+        mercosNumber: '',
+        isKit: false,
+        obs: 'Cliente solicitou conferência de grades.',
+        status: 'Pendente',
+        statusOption: 'Barrado',
+        isBlocked: true,
+        financialBlockReason: 'Título em aberto vencido há 18 dias no financeiro.',
+        isAuthorizedBySeller: false,
+        cancelReason: '',
+        sellerAttachment: 'pedido_estrela_verve.pdf',
+        adminAttachment: '',
+        statusHistory: [
+          { time: '09/12/2026 09:10', text: 'Pedido criado pelo vendedor (Status inicial: Pendente)' },
+          {
+            time: '09/12/2026 09:22',
+            text: 'Status do pedido definido como BARRADO (Barrado no Financeiro). Motivo: Título em aberto vencido há 18 dias no financeiro.'
+          }
+        ]
+      },
+      {
+        id: 103,
+        createdAt: '09/12/2026 10:05',
+        sellerName: 'Carlos Mendes',
+        brand: 'Norte Ferramentas',
+        clientName: 'Construtora Rocha Forte S/A',
+        cnpj: '45.111.222/0001-33',
+        mercosNumber: 'MRC-40890',
+        isKit: true,
+        obs: 'Kit expositor completo para loja.',
+        status: 'Atendido',
+        statusOption: 'Liberado pela fábrica',
+        isBlocked: false,
+        financialBlockReason: '',
+        isAuthorizedBySeller: true,
+        cancelReason: '',
+        sellerAttachment: '',
+        adminAttachment: 'retorno_norte_mrc40890.pdf',
+        statusHistory: [
+          { time: '09/12/2026 10:05', text: 'Pedido criado pelo vendedor como KIT' },
+          {
+            time: '09/12/2026 10:20',
+            text: 'Nº Mercos "MRC-40890" registrado e anexo "retorno_norte_mrc40890.pdf" enviado ao vendedor -> Status alterado para Atendido'
+          },
+          { time: '09/12/2026 10:25', text: 'Status do pedido definido como LIBERADO PELA FÁBRICA e AUTORIZADO PELO VENDEDOR' }
+        ]
+      },
+      {
+        id: 104,
+        createdAt: '09/12/2026 11:15',
+        sellerName: 'Rafael Lima',
+        brand: 'Solaris Iluminação',
+        clientName: 'Mega Lar Materiais',
+        cnpj: '33.444.555/0001-77',
+        mercosNumber: '',
+        isKit: false,
+        obs: '',
+        status: 'Cancelado',
+        statusOption: '',
+        isBlocked: false,
+        financialBlockReason: '',
+        isAuthorizedBySeller: false,
+        cancelReason: 'Itens fora de linha no estoque atual.',
+        sellerAttachment: 'pedido_megalar_solaris.pdf',
+        adminAttachment: '',
+        statusHistory: [
+          { time: '09/12/2026 11:15', text: 'Pedido criado pelo vendedor (Status inicial: Pendente)' },
+          {
+            time: '09/12/2026 11:40',
+            text: 'Status alterado para CANCELADO. Motivo: Itens fora de linha no estoque atual.'
+          }
+        ]
+      }
+    ];
+
+    // ==================== ESTADO DA APLICAÇÃO ====================
+    const state = {
+      currentUser: null, // { role: 'seller' | 'adm' | 'chief', name: string, email: string }
+
+      // Navegação do Vendedor
+      sellerTab: 'new_order', // 'new_order' | 'my_orders' | 'blocked_orders' | 'status_report'
+      selectedBrand: '',
+      clientName: '',
+      cnpj: '',
+      obs: '',
+      isKit: false,
+      sellerFileName: '',
+      sellerBrandFilter: 'ALL',
+
+      // Navegação da Gestão Unificada (ADM e Chefe compartilham as mesmas autorizações)
+      managementTab: 'orders', // 'orders' | 'registrations' | 'catalogs' | 'reports'
+      registrationSubTab: 'brands', // 'brands' | 'sellers' | 'admins'
+      adminStatusFilter: 'ALL',
+      adminBrandFilter: 'ALL',
+      adminSearchQuery: '',
+
+      // Rascunhos por pedido (Nº Mercos e arquivo de retorno da gestão)
+      adminDrafts: {}, // { [orderId]: { mercosNumber: string, fileName: string } }
+
+      // Cadastro de novas marcas, vendedores e ADMs (cadastro de ADM exclusivo do perfil Chefe)
+      newBrandName: '',
+      newBrandDescription: '',
+      newBrandPendingFiles: [],
+      newSellerName: '',
+      newSellerEmail: '',
+      newSellerRegion: '',
+      newAdminName: '',
+      newAdminEmail: '',
+      newAdminSector: '',
+
+      // Filtros da aba de Relatórios da gestão
+      reportCategory: 'ALL',
+      reportBrand: 'ALL',
+      reportSeller: 'ALL',
+      reportSearch: '',
+      reportDateFrom: '',
+      reportDateTo: '',
+      savedReportPresets: [
+        {
+          id: 'preset-blocked',
+          label: 'Barrados no Financeiro',
+          category: 'Barrado',
+          brand: 'ALL',
+          seller: 'ALL'
+        },
+        {
+          id: 'preset-pending',
+          label: 'Pendentes de Retorno',
+          category: 'Pendente',
+          brand: 'ALL',
+          seller: 'ALL'
+        },
+        {
+          id: 'preset-released-factory',
+          label: 'Liberados pela Fábrica',
+          category: 'Liberado pela fábrica',
+          brand: 'ALL',
+          seller: 'ALL'
+        }
+      ],
+
+      // Filtros do Relatório de Status do Vendedor
+      sellerReportStatusFilter: 'ALL',
+      sellerReportBrandFilter: 'ALL',
+      sellerReportSearch: '',
+      allowDuplicateRecentOrder: false,
+      lastDuplicateWarningKey: '',
+
+      // Coleções persistidas
+      brands: [],
+      sellers: [],
+      admins: [],
+      orders: []
+    };
+
+    // ==================== FUNÇÕES UTILITÁRIAS ====================
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatNowDateTime() {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
+    }
+
+    function formatFileSize(bytes) {
+      const num = Number(bytes) || 0;
+      if (num < 1024) return `${num} B`;
+      if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
+      return `${(num / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function parseBrDateToInputValue(dateStr) {
+      if (!dateStr) return '';
+      const datePart = String(dateStr).split(' ')[0];
+      const parts = datePart.split('/');
+      if (parts.length !== 3) return '';
+      const [dd, mm, yyyy] = parts;
+      if (!dd || !mm || !yyyy) return '';
+      return `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
+    }
+
+    function formatCNPJ(value) {
+      const digits = String(value || '').replace(/\D/g, '').slice(0, 14);
+      return digits
+        .replace(/^(\d{2})(\d)/, '$1.$2')
+        .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+        .replace(/\.(\d{3})(\d)/, '.$1/$2')
+        .replace(/(\d{4})(\d)/, '$1-$2');
+    }
+
+    function isValidCNPJ(cnpjStr) {
+      const digits = String(cnpjStr || '').replace(/\D/g, '');
+      if (digits.length !== 14 || /^(\d)\1{13}$/.test(digits)) {
+        return false;
+      }
+
+      const calcCheckDigit = (base, weights) => {
+        const sum = base
+          .split('')
+          .reduce((acc, num, idx) => acc + Number(num) * weights[idx], 0);
+        const remainder = sum % 11;
+        return remainder < 2 ? 0 : 11 - remainder;
+      };
+
+      const weightsFirst = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+      const weightsSecond = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+
+      const digit1 = calcCheckDigit(digits.slice(0, 12), weightsFirst);
+      const digit2 = calcCheckDigit(digits.slice(0, 13), weightsSecond);
+
+      return Number(digits[12]) === digit1 && Number(digits[13]) === digit2;
+    }
+
+    function findRecentDuplicateOrders(cnpjStr, brandName) {
+      const cleanCnpj = String(cnpjStr || '').replace(/\D/g, '');
+      const cleanBrand = String(brandName || '').trim().toLowerCase();
+      if (cleanCnpj.length !== 14 || !cleanBrand) return [];
+
+      return state.orders.filter((o) => {
+        if (o.status === 'Cancelado') return false;
+        const orderCnpj = String(o.cnpj || '').replace(/\D/g, '');
+        const orderBrand = String(o.brand || '').trim().toLowerCase();
+        return orderCnpj === cleanCnpj && orderBrand === cleanBrand;
+      });
+    }
+
+    function getStorageUsageInfo() {
+      try {
+        let totalChars = 0;
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key) {
+            totalChars += key.length + (localStorage.getItem(key) || '').length;
+          }
+        }
+        const approxBytes = totalChars * 2;
+        const softLimitBytes = 4.5 * 1024 * 1024;
+        const percent = Math.min(100, Math.round((approxBytes / softLimitBytes) * 100));
+        return {
+          sizeLabel: formatFileSize(approxBytes),
+          percent
+        };
+      } catch (err) {
+        return { sizeLabel: '0 KB', percent: 0 };
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const styles = {
+        success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+        error: 'bg-rose-900 text-rose-50 border-rose-700',
+        warning: 'bg-amber-900 text-amber-50 border-amber-700',
+        info: 'bg-slate-900 text-slate-50 border-slate-700'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs font-semibold shadow-lg transition-all duration-300 ${
+        styles[type] || styles.info
+      }`;
+      toast.textContent = message;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function hasUnifiedManagementAuthorization() {
+      return state.currentUser && (state.currentUser.role === 'adm' || state.currentUser.role === 'chief');
+    }
+
+    function canRegisterAdmins() {
+      return state.currentUser && state.currentUser.role === 'chief';
+    }
+
+    function getSellerEffectiveStatus(order) {
+      if (!order) return 'Pendente';
+      if (order.status === 'Cancelado') return 'Cancelado';
+      const hasAdminAttachment = Boolean(String(order.adminAttachment || '').trim());
+      return hasAdminAttachment ? 'Atendido' : 'Pendente';
+    }
+
+    function getOrderStatusOption(order) {
+      if (!order) return '';
+      if (order.statusOption) return order.statusOption;
+      if (order.isBlocked && !order.isAuthorizedBySeller) return 'Barrado';
+      if (order.isAuthorizedBySeller) return 'Liberado pelo vendedor';
+      return '';
+    }
+
+    function normalizeBrandCatalogs(brand) {
+      if (!brand) return [];
+      if (Array.isArray(brand.catalogFiles)) {
+        return brand.catalogFiles.slice(0, MAX_CATALOG_FILES_PER_BRAND);
+      }
+      if (brand.catalogFile) {
+        return [
+          {
+            id: `cat-legacy-${brand.id}`,
+            name: brand.catalogFile,
+            sizeLabel: brand.catalogFileSize || 'Arquivo',
+            uploadedAt: brand.updatedAt || formatNowDateTime(),
+            dataUrl: brand.catalogFileDataUrl || ''
+          }
+        ];
+      }
+      return [];
+    }
+
+    function appendOrderHistory(order, text) {
+      if (!Array.isArray(order.statusHistory)) {
+        order.statusHistory = [];
+      }
+      order.statusHistory.push({
+        time: formatNowDateTime(),
+        text
+      });
+    }
+
+    function ensureAdminDraft(orderId) {
+      if (!state.adminDrafts[orderId]) {
+        const existingOrder = state.orders.find((o) => o.id === orderId);
+        state.adminDrafts[orderId] = {
+          mercosNumber: existingOrder ? existingOrder.mercosNumber || '' : '',
+          fileName: ''
+        };
+      }
+      return state.adminDrafts[orderId];
+    }
+
+    // ==================== PERSISTÊNCIA ====================
+    function loadAllData() {
+      try {
+        const savedBrands = JSON.parse(localStorage.getItem(STORAGE_KEYS.BRANDS) || 'null');
+        const savedSellers = JSON.parse(localStorage.getItem(STORAGE_KEYS.SELLERS) || 'null');
+        const savedAdmins = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMINS) || 'null');
+        const savedOrders = JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS) || 'null');
+        const savedSession = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION) || 'null');
+
+        state.brands = Array.isArray(savedBrands) && savedBrands.length > 0 ? savedBrands : INITIAL_BRANDS;
+        state.sellers = Array.isArray(savedSellers) && savedSellers.length > 0 ? savedSellers : INITIAL_SELLERS;
+        state.admins = Array.isArray(savedAdmins) && savedAdmins.length > 0 ? savedAdmins : INITIAL_ADMINS;
+        state.orders = Array.isArray(savedOrders) ? savedOrders : INITIAL_ORDERS;
+
+        if (savedSession && savedSession.role) {
+          state.currentUser = savedSession;
+          if (!canRegisterAdmins() && state.registrationSubTab === 'admins') {
+            state.registrationSubTab = 'brands';
+          }
+        }
+      } catch (err) {
+        state.brands = INITIAL_BRANDS;
+        state.sellers = INITIAL_SELLERS;
+        state.admins = INITIAL_ADMINS;
+        state.orders = INITIAL_ORDERS;
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.BRANDS, JSON.stringify(state.brands));
+        localStorage.setItem(STORAGE_KEYS.SELLERS, JSON.stringify(state.sellers));
+        localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify(state.admins));
+        localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(state.orders));
+        if (state.currentUser) {
+          localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(state.currentUser));
+        } else {
+          localStorage.removeItem(STORAGE_KEYS.SESSION);
+        }
+      } catch (err) {
+        showToast('Aviso: limite de armazenamento local atingido. Alguns anexos grandes podem não persistir.', 'warning');
+      }
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem(STORAGE_KEYS.ORDERS);
+      localStorage.removeItem(STORAGE_KEYS.BRANDS);
+      localStorage.removeItem(STORAGE_KEYS.SELLERS);
+      localStorage.removeItem(STORAGE_KEYS.ADMINS);
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+      state.currentUser = null;
+      state.adminDrafts = {};
+      state.selectedBrand = '';
+      state.clientName = '';
+      state.cnpj = '';
+      state.obs = '';
+      state.isKit = false;
+      state.sellerFileName = '';
+      state.allowDuplicateRecentOrder = false;
+      state.lastDuplicateWarningKey = '';
+      loadAllData();
+      render();
+      showToast('Dados de demonstração restaurados.', 'info');
+    }
+
+    // ==================== AUTENTICAÇÃO E NAVEGAÇÃO ====================
+    function loginAsSeller(sellerName) {
+      const seller = state.sellers.find((s) => s.name === sellerName) || state.sellers[0];
+      if (!seller) return;
+      state.currentUser = {
+        role: 'seller',
+        name: seller.name,
+        email: seller.email
+      };
+      state.sellerTab = 'new_order';
+      state.selectedBrand = '';
+      state.allowDuplicateRecentOrder = false;
+      state.lastDuplicateWarningKey = '';
+      saveData();
+      render();
+      showToast(`Bem-vindo(a), ${seller.name}!`, 'success');
+    }
+
+    function loginAsAdmin(adminId) {
+      const activeAdmins = state.admins.filter((a) => a.active !== false);
+      const admin =
+        (adminId ? state.admins.find((a) => a.id === adminId) : null) ||
+        activeAdmins[0] ||
+        state.admins[0] ||
+        INITIAL_ADMINS[0];
+
+      state.currentUser = {
+        role: 'adm',
+        name: admin.name,
+        email: admin.email
+      };
+      state.managementTab = 'orders';
+      if (state.registrationSubTab === 'admins') {
+        state.registrationSubTab = 'brands';
+      }
+      saveData();
+      render();
+      showToast(`Acesso ADM ativo (${admin.name}).`, 'success');
+    }
+
+    function loginAsChief() {
+      state.currentUser = {
+        role: 'chief',
+        name: 'Chefe Geral',
+        email: 'chefe@empresa.com'
+      };
+      state.managementTab = 'orders';
+      saveData();
+      render();
+      showToast('Acesso do perfil Chefe ativo com controle total.', 'success');
+    }
+
+    function logout() {
+      state.currentUser = null;
+      saveData();
+      render();
+      showToast('Você saiu da sessão.', 'info');
+    }
+
+    function setSellerTab(tab) {
+      state.sellerTab = tab;
+      render();
+    }
+
+    function setManagementTab(tab) {
+      state.managementTab = tab;
+      render();
+    }
+
+    function setRegistrationSubTab(subTab) {
+      if (subTab === 'admins' && !canRegisterAdmins()) {
+        showToast('Apenas o perfil Chefe pode cadastrar novos ADMs.', 'error');
+        return;
+      }
+      state.registrationSubTab = subTab;
+      render();
+    }
+
+    // ==================== AÇÕES DO VENDEDOR ====================
+    function selectBrandForOrder(brandName) {
+      state.selectedBrand = brandName;
+      state.allowDuplicateRecentOrder = false;
+      state.lastDuplicateWarningKey = '';
+      render();
+    }
+
+    function handleSellerFileChange(inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) {
+        state.sellerFileName = '';
+        render();
+        return;
+      }
+      if (file.size > 2500000) {
+        showToast(
+          `Arquivo "${file.name}" (${formatFileSize(file.size)}) acima de 2.5 MB: apenas o nome será registrado no navegador.`,
+          'warning'
+        );
+      }
+      state.sellerFileName = file.name;
+      render();
+    }
+
+    function handleToggleKit(checked) {
+      state.isKit = Boolean(checked);
+      if (state.isKit) {
+        state.sellerFileName = '';
+        const fileInput = document.getElementById('seller-order-file');
+        if (fileInput) fileInput.value = '';
+      }
+      render();
+    }
+
+    function handleCreateOrder(event) {
+      event.preventDefault();
+      if (!state.currentUser || state.currentUser.role !== 'seller') return;
+
+      const brand = (state.selectedBrand || '').trim();
+      const clientName = (state.clientName || '').trim();
+      const cnpj = (state.cnpj || '').trim();
+      const obs = (state.obs || '').trim();
+      const isKit = Boolean(state.isKit);
+      const attachment = (state.sellerFileName || '').trim();
+
+      if (!brand) {
+        showToast('Selecione uma marca antes de enviar o pedido.', 'error');
+        return;
+      }
+      if (!clientName) {
+        showToast('O campo Nome do Cliente é obrigatório.', 'error');
+        return;
+      }
+      if (!cnpj) {
+        showToast('O campo CNPJ é obrigatório.', 'error');
+        return;
+      }
+      if (!isValidCNPJ(cnpj)) {
+        showToast('CNPJ inválido. Verifique os 14 dígitos e os dígitos verificadores.', 'error');
+        return;
+      }
+      if (!isKit && !attachment) {
+        showToast('Anexe o arquivo do pedido ou marque a opção KIT.', 'error');
+        return;
+      }
+
+      const duplicateOrders = findRecentDuplicateOrders(cnpj, brand);
+      const warningKey = `${cnpj.replace(/\D/g, '')}__${brand.toLowerCase()}`;
+      if (
+        duplicateOrders.length > 0 &&
+        (!state.allowDuplicateRecentOrder || state.lastDuplicateWarningKey !== warningKey)
+      ) {
+        state.lastDuplicateWarningKey = warningKey;
+        render();
+        showToast(
+          `Já existe(m) ${duplicateOrders.length} pedido(s) ativo(s) para este CNPJ e marca. Confirme o envio se for complementar/KIT.`,
+          'warning'
+        );
+        return;
+      }
+
+      const nextId =
+        state.orders.reduce((maxId, item) => Math.max(maxId, Number(item.id) || 0), 100) + 1;
+
+      const newOrder = {
+        id: nextId,
+        createdAt: formatNowDateTime(),
+        sellerName: state.currentUser.name,
+        brand,
+        clientName,
+        cnpj: formatCNPJ(cnpj),
+        mercosNumber: '',
+        isKit,
+        obs,
+        status: 'Pendente',
+        statusOption: '',
+        isBlocked: false,
+        financialBlockReason: '',
+        isAuthorizedBySeller: false,
+        cancelReason: '',
+        sellerAttachment: isKit ? '' : attachment,
+        adminAttachment: '',
+        statusHistory: [
+          {
+            time: formatNowDateTime(),
+            text: isKit
+              ? 'Pedido criado pelo vendedor como KIT (Status inicial: Pendente)'
+              : `Pedido criado pelo vendedor com anexo "${attachment}" (Status inicial: Pendente)`
+          }
+        ]
+      };
+
+      state.orders.unshift(newOrder);
+      saveData();
+
+      state.clientName = '';
+      state.cnpj = '';
+      state.obs = '';
+      state.isKit = false;
+      state.sellerFileName = '';
+      state.allowDuplicateRecentOrder = false;
+      state.lastDuplicateWarningKey = '';
+      state.sellerTab = 'my_orders';
+
+      render();
+      showToast(`Pedido #${nextId} enviado com sucesso!`, 'success');
+    }
+
+    // ==================== AÇÕES DA GESTÃO UNIFICADA (ADM & CHEFE) ====================
+    function handleDraftMercosInput(orderId, value) {
+      const draft = ensureAdminDraft(orderId);
+      draft.mercosNumber = value;
+    }
+
+    function handleDraftFileInput(orderId, inputEl) {
+      const draft = ensureAdminDraft(orderId);
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      draft.fileName = file ? file.name : '';
+      render();
+    }
+
+    function submitAdminReturnAttachment(orderId) {
+      if (!hasUnifiedManagementAuthorization()) {
+        showToast('Apenas ADM e Chefe podem enviar retorno de pedidos.', 'error');
+        return;
+      }
+
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order) return;
+
+      const draft = ensureAdminDraft(orderId);
+      const mercosInputEl = document.getElementById(`mercos-input-${orderId}`);
+      const mercosNumber = (mercosInputEl ? mercosInputEl.value : draft.mercosNumber || '').trim();
+      const fileName = (draft.fileName || '').trim();
+
+      if (!mercosNumber) {
+        showToast('O Número Mercos é obrigatório antes de enviar o retorno ao vendedor.', 'error');
+        if (mercosInputEl) mercosInputEl.focus();
+        return;
+      }
+
+      if (!fileName && !order.adminAttachment) {
+        showToast('Selecione um arquivo de retorno para anexar ao pedido.', 'error');
+        return;
+      }
+
+      order.mercosNumber = mercosNumber;
+      if (fileName) {
+        order.adminAttachment = fileName;
+      }
+      if (order.status !== 'Cancelado') {
+        order.status = 'Atendido';
+      }
+
+      appendOrderHistory(
+        order,
+        `Nº Mercos "${mercosNumber}" registrado e anexo "${order.adminAttachment}" enviado ao vendedor -> Status: ${order.status}`
+      );
+
+      draft.mercosNumber = mercosNumber;
+      draft.fileName = '';
+
+      saveData();
+      render();
+      showToast(`Retorno do pedido #${order.id} enviado (Mercos: ${mercosNumber}).`, 'success');
+    }
+
+    function removeAdminAttachment(orderId) {
+      if (!hasUnifiedManagementAuthorization()) return;
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order) return;
+
+      const removedName = order.adminAttachment;
+      order.adminAttachment = '';
+      if (order.status !== 'Cancelado') {
+        order.status = 'Pendente';
+      }
+
+      appendOrderHistory(
+        order,
+        `Anexo da gestão "${removedName}" removido -> Status do vendedor voltou para ${order.status}`
+      );
+
+      saveData();
+      render();
+      showToast(`Anexo do pedido #${order.id} removido.`, 'info');
+    }
+
+    function handleOrderStatusOptionChange(orderId, selectedOption) {
+      if (!hasUnifiedManagementAuthorization()) return;
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order) return;
+
+      if (selectedOption === 'Barrado') {
+        openFinancialBlockModal(orderId);
+        return;
+      }
+
+      order.statusOption = selectedOption;
+
+      if (selectedOption === 'Liberado pelo vendedor') {
+        order.isAuthorizedBySeller = true;
+        order.isBlocked = false;
+        order.financialBlockReason = '';
+        appendOrderHistory(order, 'Status definido como LIBERADO PELO VENDEDOR (removido de Barrados)');
+      } else if (selectedOption === 'Liberado pela fábrica') {
+        if (order.isBlocked && !order.isAuthorizedBySeller) {
+          order.isBlocked = false;
+          order.financialBlockReason = '';
+        }
+        appendOrderHistory(order, 'Status definido como LIBERADO PELA FÁBRICA');
+      } else {
+        appendOrderHistory(order, 'Status específico limpo pela gestão');
+      }
+
+      saveData();
+      render();
+      showToast(`Status do pedido #${order.id} atualizado.`, 'success');
+    }
+
+    function toggleAuthorizedBySeller(orderId, checked) {
+      if (!hasUnifiedManagementAuthorization()) return;
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order) return;
+
+      order.isAuthorizedBySeller = Boolean(checked);
+
+      if (order.isAuthorizedBySeller) {
+        order.isBlocked = false;
+        order.financialBlockReason = '';
+        order.statusOption = 'Liberado pelo vendedor';
+        appendOrderHistory(
+          order,
+          'Marcado como AUTORIZADO PELO VENDEDOR (saiu automaticamente de Barrados no Financeiro)'
+        );
+        showToast(`Pedido #${order.id} autorizado pelo vendedor e retirado de Barrados.`, 'success');
+      } else {
+        if (order.statusOption === 'Liberado pelo vendedor') {
+          order.statusOption = '';
+        }
+        appendOrderHistory(order, 'Autorização pelo vendedor desmarcada');
+        showToast(`Autorização pelo vendedor desmarcada no pedido #${order.id}.`, 'info');
+      }
+
+      saveData();
+      render();
+    }
+
+    function handleFinancialBlockToggle(orderId, checked) {
+      if (!hasUnifiedManagementAuthorization()) return;
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order) return;
+
+      if (checked) {
+        openFinancialBlockModal(orderId);
+      } else {
+        order.isBlocked = false;
+        order.financialBlockReason = '';
+        if (order.statusOption === 'Barrado') {
+          order.statusOption = '';
+        }
+        appendOrderHistory(order, 'Bloqueio financeiro removido pela gestão');
+        saveData();
+        render();
+        showToast(`Bloqueio financeiro removido do pedido #${order.id}.`, 'info');
+      }
+    }
+
+    function openFinancialBlockModal(orderId) {
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order) return;
+
+      document.getElementById('financial-block-order-id').value = String(orderId);
+      document.getElementById('financial-block-subtitle').textContent = `Pedido #${order.id} • ${order.clientName}`;
+      document.getElementById('financial-block-reason-input').value = order.financialBlockReason || '';
+
+      const modal = document.getElementById('financial-block-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('financial-block-reason-input').focus(), 50);
+    }
+
+    function closeFinancialBlockModal() {
+      const modal = document.getElementById('financial-block-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      render();
+    }
+
+    function confirmFinancialBlock(event) {
+      event.preventDefault();
+      if (!hasUnifiedManagementAuthorization()) return;
+
+      const orderId = Number(document.getElementById('financial-block-order-id').value);
+      const reason = (document.getElementById('financial-block-reason-input').value || '').trim();
+
+      if (!reason) {
+        showToast('Informe o motivo do bloqueio financeiro.', 'error');
+        return;
+      }
+
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order) return;
+
+      order.isBlocked = true;
+      order.isAuthorizedBySeller = false;
+      order.statusOption = 'Barrado';
+      order.financialBlockReason = reason;
+
+      appendOrderHistory(order, `Status definido como BARRADO (Barrado no Financeiro). Motivo: ${reason}`);
+
+      const modal = document.getElementById('financial-block-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+
+      saveData();
+      render();
+      showToast(`Pedido #${order.id} marcado como Barrado no Financeiro.`, 'warning');
+    }
+
+    function openCancelOrderModal(orderId) {
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order) return;
+
+      document.getElementById('cancel-order-id').value = String(orderId);
+      document.getElementById('cancel-order-subtitle').textContent = `Pedido #${order.id} • ${order.clientName}`;
+      document.getElementById('cancel-order-reason-input').value = order.cancelReason || '';
+
+      const modal = document.getElementById('cancel-order-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('cancel-order-reason-input').focus(), 50);
+    }
+
+    function closeCancelOrderModal() {
+      const modal = document.getElementById('cancel-order-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmCancelOrder(event) {
+      event.preventDefault();
+      if (!hasUnifiedManagementAuthorization()) return;
+
+      const orderId = Number(document.getElementById('cancel-order-id').value);
+      const reason = (document.getElementById('cancel-order-reason-input').value || '').trim();
+
+      if (!reason) {
+        showToast('Informe o motivo do cancelamento.', 'error');
+        return;
+      }
+
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order) return;
+
+      order.status = 'Cancelado';
+      order.cancelReason = reason;
+      appendOrderHistory(order, `Pedido CANCELADO. Motivo: ${reason}`);
+
+      closeCancelOrderModal();
+      saveData();
+      render();
+      showToast(`Pedido #${order.id} cancelado.`, 'warning');
+    }
+
+    function reopenOrder(orderId) {
+      if (!hasUnifiedManagementAuthorization()) return;
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order) return;
+
+      order.status = order.adminAttachment ? 'Atendido' : 'Pendente';
+      order.cancelReason = '';
+      appendOrderHistory(order, `Pedido reaberto pela gestão -> Status: ${order.status}`);
+
+      saveData();
+      render();
+      showToast(`Pedido #${order.id} reaberto.`, 'success');
+    }
+
+    function deleteOrder(orderId) {
+      if (!hasUnifiedManagementAuthorization()) return;
+      state.orders = state.orders.filter((o) => o.id !== orderId);
+      delete state.adminDrafts[orderId];
+      saveData();
+      render();
+      showToast(`Pedido #${orderId} excluído.`, 'info');
+    }
+
+    function openEditOrderModal(orderId) {
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order) return;
+
+      document.getElementById('edit-order-id').value = String(orderId);
+      document.getElementById('edit-order-subtitle').textContent = `Pedido #${order.id} • Marca: ${order.brand}`;
+      document.getElementById('edit-order-client').value = order.clientName || '';
+      document.getElementById('edit-order-cnpj').value = order.cnpj || '';
+      document.getElementById('edit-order-mercos').value = order.mercosNumber || '';
+
+      const modal = document.getElementById('edit-order-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('edit-order-client').focus(), 50);
+    }
+
+    function closeEditOrderModal() {
+      const modal = document.getElementById('edit-order-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmEditOrder(event) {
+      event.preventDefault();
+      if (!hasUnifiedManagementAuthorization()) return;
+
+      const orderId = Number(document.getElementById('edit-order-id').value);
+      const clientName = (document.getElementById('edit-order-client').value || '').trim();
+      const cnpj = (document.getElementById('edit-order-cnpj').value || '').trim();
+      const mercosNumber = (document.getElementById('edit-order-mercos').value || '').trim();
+
+      if (!clientName || !cnpj) {
+        showToast('Nome do Cliente e CNPJ são obrigatórios.', 'error');
+        return;
+      }
+      if (!isValidCNPJ(cnpj)) {
+        showToast('CNPJ inválido. Informe um CNPJ válido com 14 dígitos.', 'error');
+        return;
+      }
+
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order) return;
+
+      order.clientName = clientName;
+      order.cnpj = formatCNPJ(cnpj);
+      order.mercosNumber = mercosNumber;
+
+      if (state.adminDrafts[orderId]) {
+        state.adminDrafts[orderId].mercosNumber = mercosNumber;
+      }
+
+      appendOrderHistory(
+        order,
+        `Dados atualizados pela gestão (Cliente: "${clientName}", CNPJ: "${order.cnpj}"${
+          mercosNumber ? `, Nº Mercos: "${mercosNumber}"` : ''
+        })`
+      );
+
+      closeEditOrderModal();
+      saveData();
+      render();
+      showToast(`Dados do pedido #${order.id} atualizados.`, 'success');
+    }
+
+    // ==================== CADASTRO DE MARCAS, VENDEDORES E ADMs ====================
+    function handleNewBrandFilesSelect(inputEl) {
+      const files = Array.from((inputEl && inputEl.files) || []);
+      if (files.length === 0) return;
+
+      const remainingSlots = MAX_CATALOG_FILES_PER_BRAND - state.newBrandPendingFiles.length;
+      if (remainingSlots <= 0) {
+        showToast(`Limite de ${MAX_CATALOG_FILES_PER_BRAND} arquivos por marca atingido.`, 'warning');
+        inputEl.value = '';
+        return;
+      }
+
+      const chosen = files.slice(0, remainingSlots);
+      if (files.length > remainingSlots) {
+        showToast(`Apenas ${remainingSlots} arquivo(s) adicionado(s) para respeitar o limite de ${MAX_CATALOG_FILES_PER_BRAND}.`, 'warning');
+      }
+
+      chosen.forEach((file, idx) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.newBrandPendingFiles.push({
+            id: `pending-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+            name: file.name,
+            sizeLabel: formatFileSize(file.size),
+            uploadedAt: formatNowDateTime(),
+            dataUrl: file.size <= 1500000 && typeof reader.result === 'string' ? reader.result : ''
+          });
+          render();
+        };
+        if (file.size <= 1500000) {
+          reader.readAsDataURL(file);
+        } else {
+          state.newBrandPendingFiles.push({
+            id: `pending-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+            name: file.name,
+            sizeLabel: formatFileSize(file.size),
+            uploadedAt: formatNowDateTime(),
+            dataUrl: ''
+          });
+          render();
+        }
+      });
+
+      inputEl.value = '';
+    }
+
+    function removePendingBrandFile(fileId) {
+      state.newBrandPendingFiles = state.newBrandPendingFiles.filter((f) => f.id !== fileId);
+      render();
+    }
+
+    function handleAddBrand(event) {
+      event.preventDefault();
+      if (!hasUnifiedManagementAuthorization()) return;
+
+      const name = (state.newBrandName || '').trim();
+      const description = (state.newBrandDescription || '').trim();
+
+      if (!name) {
+        showToast('Informe o nome da marca.', 'error');
+        return;
+      }
+
+      const exists = state.brands.some((b) => b.name.toLowerCase() === name.toLowerCase());
+      if (exists) {
+        showToast('Já existe uma marca cadastrada com este nome.', 'error');
+        return;
+      }
+
+      const newBrand = {
+        id: `brand-${Date.now()}`,
+        name,
+        description: description || 'Marca cadastrada na plataforma B2B.',
+        catalogFiles: state.newBrandPendingFiles.slice(0, MAX_CATALOG_FILES_PER_BRAND),
+        updatedAt: formatNowDateTime()
+      };
+
+      state.brands.push(newBrand);
+      state.newBrandName = '';
+      state.newBrandDescription = '';
+      state.newBrandPendingFiles = [];
+
+      saveData();
+      render();
+      showToast(`Marca "${name}" cadastrada com sucesso!`, 'success');
+    }
+
+    function handleAddSeller(event) {
+      event.preventDefault();
+      if (!hasUnifiedManagementAuthorization()) return;
+
+      const name = (state.newSellerName || '').trim();
+      const email = (state.newSellerEmail || '').trim();
+      const region = (state.newSellerRegion || '').trim();
+
+      if (!name || !email) {
+        showToast('Preencha o nome e o e-mail do vendedor.', 'error');
+        return;
+      }
+
+      const newSeller = {
+        id: `seller-${Date.now()}`,
+        name,
+        email,
+        region: region || 'Nacional',
+        active: true
+      };
+
+      state.sellers.push(newSeller);
+      state.newSellerName = '';
+      state.newSellerEmail = '';
+      state.newSellerRegion = '';
+
+      saveData();
+      render();
+      showToast(`Vendedor "${name}" cadastrado!`, 'success');
+    }
+
+    function toggleSellerActive(sellerId) {
+      if (!hasUnifiedManagementAuthorization()) return;
+      const seller = state.sellers.find((s) => s.id === sellerId);
+      if (!seller) return;
+      seller.active = !seller.active;
+      saveData();
+      render();
+      showToast(`Status de "${seller.name}" alterado para ${seller.active ? 'Ativo' : 'Inativo'}.`, 'info');
+    }
+
+    function handleAddAdmin(event) {
+      event.preventDefault();
+      if (!canRegisterAdmins()) {
+        showToast('Apenas o perfil Chefe tem permissão para cadastrar novos ADMs.', 'error');
+        return;
+      }
+
+      const name = (state.newAdminName || '').trim();
+      const email = (state.newAdminEmail || '').trim();
+      const sector = (state.newAdminSector || '').trim();
+
+      if (!name || !email) {
+        showToast('Informe o nome e o e-mail do novo ADM.', 'error');
+        return;
+      }
+
+      const newAdmin = {
+        id: `adm-${Date.now()}`,
+        name,
+        email,
+        sector: sector || 'Operações',
+        active: true
+      };
+
+      state.admins.push(newAdmin);
+      state.newAdminName = '';
+      state.newAdminEmail = '';
+      state.newAdminSector = '';
+
+      saveData();
+      render();
+      showToast(`Novo ADM "${name}" cadastrado pelo Chefe!`, 'success');
+    }
+
+    function toggleAdminActive(adminId) {
+      if (!canRegisterAdmins()) {
+        showToast('Apenas o perfil Chefe pode alterar ADMs.', 'error');
+        return;
+      }
+      const admin = state.admins.find((a) => a.id === adminId);
+      if (!admin) return;
+      admin.active = !admin.active;
+      saveData();
+      render();
+      showToast(`ADM "${admin.name}" agora está ${admin.active ? 'Ativo' : 'Inativo'}.`, 'info');
+    }
+
+    // ==================== CATÁLOGOS POR MARCA (ATÉ 10 ARQUIVOS) ====================
+    function handleBrandCatalogUpload(brandId, inputEl) {
+      if (!hasUnifiedManagementAuthorization()) {
+        showToast('Apenas ADM e Chefe podem enviar catálogos.', 'error');
+        return;
+      }
+
+      const brand = state.brands.find((b) => b.id === brandId);
+      if (!brand) return;
+
+      const files = Array.from((inputEl && inputEl.files) || []);
+      if (files.length === 0) return;
+
+      const currentFiles = normalizeBrandCatalogs(brand);
+      const availableSlots = MAX_CATALOG_FILES_PER_BRAND - currentFiles.length;
+
+      if (availableSlots <= 0) {
+        showToast(`A marca "${brand.name}" já possui o máximo de ${MAX_CATALOG_FILES_PER_BRAND} arquivos anexados.`, 'warning');
+        inputEl.value = '';
+        return;
+      }
+
+      const filesToProcess = files.slice(0, availableSlots);
+      if (files.length > availableSlots) {
+        showToast(
+          `Apenas ${availableSlots} arquivo(s) foram adicionados (limite de ${MAX_CATALOG_FILES_PER_BRAND} por marca).`,
+          'warning'
+        );
+      }
+
+      const updatedList = [...currentFiles];
+      let processedCount = 0;
+
+      filesToProcess.forEach((file, idx) => {
+        if (file.size > 1500000) {
+          showToast(
+            `Arquivo "${file.name}" (${formatFileSize(file.size)}) excede 1.5 MB: será salvo sem prévia local para preservar espaço.`,
+            'warning'
+          );
+        }
+
+        const entry = {
+          id: `cat-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+          name: file.name,
+          sizeLabel: formatFileSize(file.size),
+          uploadedAt: formatNowDateTime(),
+          dataUrl: ''
+        };
+
+        const finalizeOne = () => {
+          updatedList.push(entry);
+          processedCount += 1;
+          if (processedCount === filesToProcess.length) {
+            brand.catalogFiles = updatedList.slice(0, MAX_CATALOG_FILES_PER_BRAND);
+            brand.updatedAt = formatNowDateTime();
+            saveData();
+            render();
+            showToast(`${processedCount} arquivo(s) adicionado(s) ao catálogo de "${brand.name}".`, 'success');
+          }
+        };
+
+        if (file.size <= 1500000) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === 'string') {
+              entry.dataUrl = reader.result;
+            }
+            finalizeOne();
+          };
+          reader.onerror = finalizeOne;
+          reader.readAsDataURL(file);
+        } else {
+          finalizeOne();
+        }
+      });
+
+      inputEl.value = '';
+    }
+
+    function removeBrandCatalogFile(brandId, fileId) {
+      if (!hasUnifiedManagementAuthorization()) return;
+      const brand = state.brands.find((b) => b.id === brandId);
+      if (!brand) return;
+
+      const currentFiles = normalizeBrandCatalogs(brand);
+      brand.catalogFiles = currentFiles.filter((f) => f.id !== fileId);
+      brand.updatedAt = formatNowDateTime();
+
+      saveData();
+      render();
+      showToast('Arquivo removido do catálogo.', 'info');
+    }
+
+    function downloadBrandCatalogFile(brandId, fileId) {
+      const brand = state.brands.find((b) => b.id === brandId);
+      if (!brand) return;
+      const files = normalizeBrandCatalogs(brand);
+      const fileEntry = files.find((f) => f.id === fileId);
+      if (!fileEntry) return;
+
+      if (fileEntry.dataUrl) {
+        const link = document.createElement('a');
+        link.href = fileEntry.dataUrl;
+        link.download = fileEntry.name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        showToast(`Baixando "${fileEntry.name}"...`, 'success');
+      } else {
+        showToast(`Arquivo "${fileEntry.name}" (${fileEntry.sizeLabel}) registrado no catálogo.`, 'info');
+      }
+    }
+
+    // ==================== RELATÓRIOS E EXPORTAÇÃO ====================
+    function resetReportFilters() {
+      state.reportCategory = 'ALL';
+      state.reportBrand = 'ALL';
+      state.reportSeller = 'ALL';
+      state.reportSearch = '';
+      state.reportDateFrom = '';
+      state.reportDateTo = '';
+      render();
+      showToast('Filtros do relatório limpos.', 'info');
+    }
+
+    function applyReportPreset(presetId) {
+      const preset = (state.savedReportPresets || []).find((p) => p.id === presetId);
+      if (!preset) return;
+      state.reportCategory = preset.category || 'ALL';
+      state.reportBrand = preset.brand || 'ALL';
+      state.reportSeller = preset.seller || 'ALL';
+      render();
+      showToast(`Filtro rápido aplicado: ${preset.label}.`, 'info');
+    }
+
+    function saveCurrentReportPreset() {
+      const hasCustomFilter =
+        state.reportCategory !== 'ALL' ||
+        state.reportBrand !== 'ALL' ||
+        state.reportSeller !== 'ALL';
+      if (!hasCustomFilter) {
+        showToast('Selecione ao menos um filtro de status, marca ou vendedor antes de salvar.', 'warning');
+        return;
+      }
+
+      const parts = [];
+      if (state.reportCategory !== 'ALL') parts.push(state.reportCategory);
+      if (state.reportBrand !== 'ALL') parts.push(state.reportBrand);
+      if (state.reportSeller !== 'ALL') parts.push(state.reportSeller);
+      const label = parts.join(' • ');
+
+      const exists = (state.savedReportPresets || []).some((p) => p.label === label);
+      if (exists) {
+        showToast('Este atalho de filtro já está salvo.', 'info');
+        return;
+      }
+
+      state.savedReportPresets.push({
+        id: `preset-${Date.now()}`,
+        label,
+        category: state.reportCategory,
+        brand: state.reportBrand,
+        seller: state.reportSeller
+      });
+      render();
+      showToast(`Atalho "${label}" salvo para acesso rápido!`, 'success');
+    }
+
+    function getFilteredReportOrders() {
+      const search = (state.reportSearch || '').trim().toLowerCase();
+
+      return state.orders.filter((o) => {
+        const isBlockedNow = Boolean(o.isBlocked) && !Boolean(o.isAuthorizedBySeller);
+        const statusOpt = getOrderStatusOption(o);
+
+        let matchCategory = true;
+        if (state.reportCategory !== 'ALL') {
+          if (state.reportCategory === 'Barrado') {
+            matchCategory = isBlockedNow || statusOpt === 'Barrado';
+          } else if (state.reportCategory === 'Liberado pela fábrica') {
+            matchCategory = statusOpt === 'Liberado pela fábrica';
+          } else if (state.reportCategory === 'Liberado pelo vendedor') {
+            matchCategory = statusOpt === 'Liberado pelo vendedor' || Boolean(o.isAuthorizedBySeller);
+          } else if (state.reportCategory === 'Pendente') {
+            matchCategory = getSellerEffectiveStatus(o) === 'Pendente';
+          } else {
+            matchCategory = o.status === state.reportCategory;
+          }
+        }
+
+        const matchBrand = state.reportBrand === 'ALL' || o.brand === state.reportBrand;
+        const matchSeller = state.reportSeller === 'ALL' || o.sellerName === state.reportSeller;
+
+        const orderIsoDate = parseBrDateToInputValue(o.createdAt);
+        const matchDateFrom = !state.reportDateFrom || (orderIsoDate && orderIsoDate >= state.reportDateFrom);
+        const matchDateTo = !state.reportDateTo || (orderIsoDate && orderIsoDate <= state.reportDateTo);
+
+        const matchSearch =
+          !search ||
+          [
+            `#${o.id}`,
+            String(o.id),
+            o.clientName || '',
+            o.cnpj || '',
+            o.mercosNumber || '',
+            o.sellerName || '',
+            o.brand || '',
+            statusOpt || ''
+          ]
+            .join(' ')
+            .toLowerCase()
+            .includes(search);
+
+        return matchCategory && matchBrand && matchSeller && matchDateFrom && matchDateTo && matchSearch;
+      });
+    }
+
+    function exportReportCSV() {
+      const rows = getFilteredReportOrders();
+      if (rows.length === 0) {
+        showToast('Nenhum pedido no filtro atual para exportar.', 'warning');
+        return;
+      }
+
+      const headers = [
+        'ID',
+        'Data/Hora',
+        'Vendedor',
+        'Marca',
+        'Cliente',
+        'CNPJ',
+        'Numero Mercos',
+        'Status',
+        'Status Pedido',
+        'KIT',
+        'Motivo Barrado',
+        'Motivo Cancelamento',
+        'Anexo Vendedor',
+        'Anexo Gestao'
+      ];
+
+      const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+      const csvLines = [
+        headers.map(escapeCsv).join(';'),
+        ...rows.map((o) =>
+          [
+            o.id,
+            o.createdAt,
+            o.sellerName,
+            o.brand,
+            o.clientName,
+            o.cnpj,
+            o.mercosNumber || '',
+            o.status,
+            getOrderStatusOption(o),
+            o.isKit ? 'Sim' : 'Não',
+            o.financialBlockReason || '',
+            o.cancelReason || '',
+            o.sellerAttachment || '',
+            o.adminAttachment || ''
+          ]
+            .map(escapeCsv)
+            .join(';')
+        )
+      ];
+
+      const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `relatorio_pedidos_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+
+      showToast(`CSV exportado com ${rows.length} pedido(s).`, 'success');
+    }
+
+    // ==================== RENDERIZAÇÃO PRINCIPAL ====================
+    function render() {
+      const appEl = document.getElementById('app');
+      if (!appEl) return;
+
+      if (!state.currentUser) {
+        appEl.innerHTML = renderLoginScreen();
+        return;
+      }
+
+      appEl.innerHTML = `
+        <div class="min-h-screen flex flex-col">
+          ${renderTopBar()}
+          <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            ${state.currentUser.role === 'seller' ? renderSellerView() : renderManagementView()}
+          </main>
+        </div>
+      `;
+    }
+
+    function renderLoginScreen() {
+      const activeSellers = state.sellers.filter((s) => s.active !== false);
+      const activeAdmins = state.admins.filter((a) => a.active !== false);
+      const defaultSellerName = activeSellers[0] ? activeSellers[0].name : '';
+      const defaultAdminId = activeAdmins[0] ? activeAdmins[0].id : '';
+
+      return `
+        <div class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+          <div class="max-w-5xl w-full space-y-6">
+            <div class="text-center space-y-2">
+              <span class="inline-block text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+                Portal de Pedidos &bull; B2B
+              </span>
+              <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+                Sistema de Gestão de Pedidos B2B
+              </h1>
+              <p class="text-sm text-slate-300 max-w-2xl mx-auto">
+                Selecione um perfil para acessar: <strong>Vendedor</strong>, <strong>ADM</strong> ou <strong>Chefe</strong>.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <!-- Card Perfil Vendedor -->
+              <div class="bg-white rounded-2xl shadow-xl border border-slate-200 p-6 flex flex-col justify-between space-y-5">
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800">
+                      Perfil 1
+                    </span>
+                    <span class="text-xs font-semibold text-slate-400">Comercial</span>
+                  </div>
+                  <h2 class="text-xl font-bold text-slate-900">Vendedor</h2>
+                  <p class="text-xs text-slate-600 leading-relaxed">
+                    Envie pedidos por marca, acompanhe pendentes/atendidos, veja barrados no financeiro com motivo e consulte seu relatório de status.
+                  </p>
+                  <div>
+                    <label for="login-seller-select" class="block text-xs font-bold text-slate-700 mb-1">
+                      Selecionar Vendedor
+                    </label>
+                    <select
+                      id="login-seller-select"
+                      class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
+                    >
+                      ${activeSellers
+                        .map(
+                          (s) =>
+                            `<option value="${escapeHtml(s.name)}" ${
+                              s.name === defaultSellerName ? 'selected' : ''
+                            }>${escapeHtml(s.name)} (${escapeHtml(s.region || 'Geral')})</option>`
+                        )
+                        .join('')}
+                    </select>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onclick="loginAsSeller(document.getElementById('login-seller-select').value)"
+                  class="w-full py-3 px-4 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition cursor-pointer"
+                >
+                  Entrar como Vendedor
+                </button>
+              </div>
+
+              <!-- Card Perfil ADM -->
+              <div class="bg-white rounded-2xl shadow-xl border border-slate-200 p-6 flex flex-col justify-between space-y-5">
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">
+                      Perfil 2
+                    </span>
+                    <span class="text-xs font-semibold text-slate-400">Operações</span>
+                  </div>
+                  <h2 class="text-xl font-bold text-slate-900">ADM</h2>
+                  <p class="text-xs text-slate-600 leading-relaxed">
+                    Opere pedidos com Nº Mercos obrigatório, gerencie status e bloqueios, cadastre marcas e vendedores, envie catálogos e puxe relatórios.
+                  </p>
+                  <div>
+                    <label for="login-admin-select" class="block text-xs font-bold text-slate-700 mb-1">
+                      Selecionar ADM
+                    </label>
+                    <select
+                      id="login-admin-select"
+                      class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
+                    >
+                      ${activeAdmins
+                        .map(
+                          (a) =>
+                            `<option value="${escapeHtml(a.id)}" ${
+                              a.id === defaultAdminId ? 'selected' : ''
+                            }>${escapeHtml(a.name)} (${escapeHtml(a.sector || 'Gestão')})</option>`
+                        )
+                        .join('')}
+                    </select>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onclick="loginAsAdmin(document.getElementById('login-admin-select').value)"
+                  class="w-full py-3 px-4 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer"
+                >
+                  Entrar como ADM
+                </button>
+              </div>
+
+              <!-- Card Perfil Chefe -->
+              <div class="bg-white rounded-2xl shadow-xl border-2 border-amber-400 p-6 flex flex-col justify-between space-y-5">
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900">
+                      Perfil 3
+                    </span>
+                    <span class="text-xs font-bold text-amber-700">Controle Total</span>
+                  </div>
+                  <h2 class="text-xl font-bold text-slate-900">Chefe</h2>
+                  <p class="text-xs text-slate-600 leading-relaxed">
+                    Acesso completo às autorizações unificadas, permissão exclusiva para cadastrar novos ADMs, catálogos por marca e relatórios filtrados.
+                  </p>
+                  <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-[11px] text-amber-900 font-medium">
+                    Inclui cadastro de novos ADMs, marcas e vendedores + relatórios completos.
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onclick="loginAsChief()"
+                  class="w-full py-3 px-4 rounded-xl text-sm font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition cursor-pointer"
+                >
+                  Entrar como Chefe
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400 pt-2">
+              <span>Dados salvos localmente no navegador para demonstração.</span>
+              <button
+                type="button"
+                onclick="resetDemoData()"
+                class="underline hover:text-white transition cursor-pointer"
+              >
+                Restaurar dados iniciais
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTopBar() {
+      const u = state.currentUser;
+      const roleLabels = {
+        seller: { text: 'Vendedor', cls: 'bg-indigo-100 text-indigo-800' },
+        adm: { text: 'ADM', cls: 'bg-emerald-100 text-emerald-800' },
+        chief: { text: 'Chefe', cls: 'bg-amber-100 text-amber-900' }
+      };
+      const badge = roleLabels[u.role] || roleLabels.seller;
+
+      return `
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+                Gestão de Pedidos B2B
+              </span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${badge.cls} shrink-0">
+                ${badge.text}
+              </span>
+              <span class="hidden md:inline text-xs text-slate-500 truncate">
+                ${escapeHtml(u.name)}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              ${
+                u.role !== 'seller'
+                  ? `
+                    <button
+                      type="button"
+                      onclick="loginAsSeller('${escapeHtml(state.sellers[0]?.name || 'Carlos Mendes')}')"
+                      class="hidden sm:inline-flex px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+                    >
+                      Visão Vendedor
+                    </button>
+                  `
+                  : ''
+              }
+              ${
+                u.role !== 'adm'
+                  ? `
+                    <button
+                      type="button"
+                      onclick="loginAsAdmin()"
+                      class="hidden sm:inline-flex px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+                    >
+                      Visão ADM
+                    </button>
+                  `
+                  : ''
+              }
+              ${
+                u.role !== 'chief'
+                  ? `
+                    <button
+                      type="button"
+                      onclick="loginAsChief()"
+                      class="hidden sm:inline-flex px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-900 bg-amber-100 hover:bg-amber-200 transition cursor-pointer"
+                    >
+                      Visão Chefe
+                    </button>
+                  `
+                  : ''
+              }
+              <button
+                type="button"
+                onclick="logout()"
+                class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
+              >
+                Sair
+              </button>
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    // ==================== VISÃO DO VENDEDOR ====================
+    function renderSellerView() {
+      const sellerName = state.currentUser.name;
+      const sellerOrders = state.orders.filter((o) => o.sellerName === sellerName);
+      const blockedOrders = sellerOrders.filter(
+        (o) => Boolean(o.isBlocked) && !Boolean(o.isAuthorizedBySeller)
+      );
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">Portal do Vendedor</h1>
+              <p class="text-xs sm:text-sm text-slate-500">
+                Vendedor: <strong>${escapeHtml(sellerName)}</strong> &bull; Pedidos permanecem <em>Pendente</em> até o envio de anexo pela gestão.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onclick="setSellerTab('new_order')"
+                class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  state.sellerTab === 'new_order'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
+                }"
+              >
+                Novo Pedido
+              </button>
+              <button
+                type="button"
+                onclick="setSellerTab('my_orders')"
+                class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  state.sellerTab === 'my_orders'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
+                }"
+              >
+                Meus Pedidos (${sellerOrders.length})
+              </button>
+              <button
+                type="button"
+                onclick="setSellerTab('blocked_orders')"
+                class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  state.sellerTab === 'blocked_orders'
+                    ? 'bg-orange-600 text-white shadow-xs'
+                    : 'bg-white text-orange-800 border border-orange-300 hover:bg-orange-50'
+                }"
+              >
+                Barrados no Financeiro (${blockedOrders.length})
+              </button>
+              <button
+                type="button"
+                onclick="setSellerTab('status_report')"
+                class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  state.sellerTab === 'status_report'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
+                }"
+              >
+                Relatório de Status
+              </button>
+            </div>
+          </div>
+
+          ${
+            state.sellerTab === 'new_order'
+              ? renderSellerNewOrderTab()
+              : state.sellerTab === 'my_orders'
+              ? renderSellerOrdersList(sellerOrders, false)
+              : state.sellerTab === 'blocked_orders'
+              ? renderSellerOrdersList(blockedOrders, true)
+              : renderSellerStatusReport(sellerOrders)
+          }
+        </div>
+      `;
+    }
+
+    function renderSellerNewOrderTab() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 space-y-3">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-600">
+              1. Escolha a Marca
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+              ${state.brands
+                .map((brand) => {
+                  const isSelected = state.selectedBrand === brand.name;
+                  const catalogCount = normalizeBrandCatalogs(brand).length;
+                  return `
+                    <button
+                      type="button"
+                      onclick="selectBrandForOrder('${escapeHtml(brand.name)}')"
+                      class="w-full text-left rounded-2xl border p-4 transition cursor-pointer ${
+                        isSelected
+                          ? 'bg-indigo-50 border-indigo-600 ring-2 ring-indigo-600/20'
+                          : 'bg-white border-slate-200 hover:border-indigo-300'
+                      }"
+                    >
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm text-slate-900">${escapeHtml(brand.name)}</span>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                          isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+                        }">
+                          ${catalogCount} catálogo(s)
+                        </span>
+                      </div>
+                      <p class="text-xs text-slate-500 mt-1">${escapeHtml(brand.description || '')}</p>
+                    </button>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+
+          <div class="lg:col-span-7">
+            ${renderSellerOrderForm()}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSellerOrderForm() {
+      if (!state.selectedBrand) {
+        return `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
+            <p class="text-sm font-bold text-slate-700">Selecione uma marca ao lado para preencher o pedido</p>
+            <p class="text-xs text-slate-500">Após escolher a marca, informe os dados do cliente e anexe o arquivo (ou marque KIT).</p>
+          </div>
+        `;
+      }
+
+      const dupes = findRecentDuplicateOrders(state.cnpj, state.selectedBrand);
+
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">2. Dados do Pedido</span>
+              <h2 class="text-lg font-bold text-slate-900">Marca: ${escapeHtml(state.selectedBrand)}</h2>
+            </div>
+            <button
+              type="button"
+              onclick="selectBrandForOrder('')"
+              class="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+            >
+              Trocar marca
+            </button>
+          </div>
+
+          <form onsubmit="handleCreateOrder(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="seller-client-name" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Nome do Cliente <span class="text-rose-600">*</span>
+                </label>
+                <input
+                  id="seller-client-name"
+                  type="text"
+                  required
+                  value="${escapeHtml(state.clientName)}"
+                  oninput="state.clientName = this.value"
+                  placeholder="Ex: Comercial Alfa Ltda"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="seller-client-cnpj" class="block text-xs font-semibold text-slate-700 mb-1">
+                  CNPJ <span class="text-rose-600">*</span>
+                </label>
+                <input
+                  id="seller-client-cnpj"
+                  type="text"
+                  required
+                  value="${escapeHtml(state.cnpj)}"
+                  oninput="this.value = formatCNPJ(this.value); state.cnpj = this.value; state.allowDuplicateRecentOrder = false; render()"
+                  placeholder="00.000.000/0001-00"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
+                />
+                ${
+                  state.cnpj && state.cnpj.replace(/\D/g, '').length === 14 && !isValidCNPJ(state.cnpj)
+                    ? `<p class="text-[11px] font-semibold text-rose-600 mt-1">CNPJ inválido &mdash; verifique os dígitos.</p>`
+                    : ''
+                }
+              </div>
+            </div>
+
+            ${
+              dupes.length > 0
+                ? `
+                  <div class="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 space-y-2">
+                    <div class="font-bold text-amber-900">
+                      Atenção: já existe(m) ${dupes.length} pedido(s) ativo(s) para este CNPJ na marca ${escapeHtml(state.selectedBrand)}:
+                    </div>
+                    <ul class="list-disc pl-4 space-y-0.5 text-[11px]">
+                      ${dupes
+                        .slice(0, 3)
+                        .map(
+                          (d) =>
+                            `<li>Pedido #${d.id} (${escapeHtml(d.createdAt)}) &mdash; Status: <strong>${escapeHtml(d.status)}</strong>${
+                              d.mercosNumber ? ` &bull; Mercos: ${escapeHtml(d.mercosNumber)}` : ''
+                            }</li>`
+                        )
+                        .join('')}
+                    </ul>
+                    <label class="flex items-center gap-2 pt-1 font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        ${state.allowDuplicateRecentOrder ? 'checked' : ''}
+                        onchange="state.allowDuplicateRecentOrder = this.checked; render()"
+                        class="w-4 h-4 accent-amber-700 cursor-pointer"
+                      />
+                      <span>Confirmo que desejo enviar um novo pedido para este CNPJ e marca.</span>
+                    </label>
+                  </div>
+                `
+                : ''
+            }
+
+            <div class="rounded-xl border border-purple-200 bg-purple-50/50 p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <label for="seller-is-kit" class="text-xs font-bold text-purple-950 cursor-pointer">
+                  Pedido tipo KIT
+                </label>
+                <p class="text-[11px] text-purple-800">
+                  Quando marcado como KIT, o envio de arquivo anexado torna-se opcional.
+                </p>
+              </div>
+              <input
+                id="seller-is-kit"
+                type="checkbox"
+                ${state.isKit ? 'checked' : ''}
+                onchange="handleToggleKit(this.checked)"
+                class="w-4 h-4 accent-purple-600 rounded cursor-pointer"
+              />
+            </div>
+
+            <div>
+              <label for="seller-order-file" class="block text-xs font-semibold text-slate-700 mb-1">
+                Anexo do Pedido ${state.isKit ? '(Opcional para KIT)' : '<span class="text-rose-600">*</span>'}
+              </label>
+              <input
+                id="seller-order-file"
+                type="file"
+                ${state.isKit ? '' : 'required'}
+                onchange="handleSellerFileChange(this)"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer"
+              />
+              ${
+                state.sellerFileName
+                  ? `<p class="text-xs text-emerald-700 font-semibold mt-1">Arquivo selecionado: ${escapeHtml(state.sellerFileName)}</p>`
+                  : ''
+              }
+            </div>
+
+            <div>
+              <label for="seller-order-obs" class="block text-xs font-semibold text-slate-700 mb-1">
+                Observação (opcional)
+              </label>
+              <textarea
+                id="seller-order-obs"
+                rows="2"
+                value="${escapeHtml(state.obs)}"
+                oninput="state.obs = this.value"
+                placeholder="Detalhes adicionais sobre prazo, entrega ou negociação..."
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              ></textarea>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-3 px-4 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition cursor-pointer"
+            >
+              Enviar Pedido
+            </button>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderSellerOrdersList(ordersList, onlyBlockedView) {
+      const filtered =
+        onlyBlockedView || state.sellerBrandFilter === 'ALL'
+          ? ordersList
+          : ordersList.filter((o) => o.brand === state.sellerBrandFilter);
+
+      return `
+        <div class="space-y-4">
+          ${
+            !onlyBlockedView
+              ? `
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+                  <span class="text-xs font-bold text-slate-700">Filtrar por marca:</span>
+                  <select
+                    onchange="state.sellerBrandFilter = this.value; render()"
+                    class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+                  >
+                    <option value="ALL" ${state.sellerBrandFilter === 'ALL' ? 'selected' : ''}>Todas as marcas</option>
+                    ${state.brands
+                      .map(
+                        (b) =>
+                          `<option value="${escapeHtml(b.name)}" ${
+                            state.sellerBrandFilter === b.name ? 'selected' : ''
+                          }>${escapeHtml(b.name)}</option>`
+                      )
+                      .join('')}
+                  </select>
+                </div>
+              `
+              : ''
+          }
+
+          ${
+            filtered.length === 0
+              ? `
+                <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+                  ${
+                    onlyBlockedView
+                      ? 'Nenhum pedido barrado no financeiro no momento.'
+                      : 'Nenhum pedido encontrado para os filtros selecionados.'
+                  }
+                </div>
+              `
+              : filtered.map((order) => renderSellerOrderCard(order)).join('')
+          }
+        </div>
+      `;
+    }
+
+    function renderSellerOrderCard(order) {
+      const effectiveStatus = getSellerEffectiveStatus(order);
+      const isBlockedNow = Boolean(order.isBlocked) && !Boolean(order.isAuthorizedBySeller);
+      const statusOpt = getOrderStatusOption(order);
+
+      const statusBadgeMap = {
+        Pendente: 'bg-amber-100 text-amber-900 border-amber-300',
+        Atendido: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+        Cancelado: 'bg-rose-100 text-rose-900 border-rose-300'
+      };
+
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-3.5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-extrabold text-slate-900">Pedido #${order.id}</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${
+                  statusBadgeMap[effectiveStatus] || statusBadgeMap.Pendente
+                }">
+                  ${effectiveStatus}
+                </span>
+                ${
+                  statusOpt
+                    ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                        statusOpt === 'Barrado'
+                          ? 'bg-orange-100 text-orange-900 border border-orange-300'
+                          : statusOpt === 'Liberado pela fábrica'
+                          ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                          : 'bg-teal-100 text-teal-900 border border-teal-300'
+                      }">${escapeHtml(statusOpt)}</span>`
+                    : ''
+                }
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
+                  ${escapeHtml(order.brand)}
+                </span>
+                ${
+                  order.isKit
+                    ? '<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800">KIT</span>'
+                    : ''
+                }
+              </div>
+              <p class="text-xs text-slate-500 mt-1">Criado em ${escapeHtml(order.createdAt)}</p>
+            </div>
+
+            <div class="text-right text-xs">
+              <div class="font-bold text-slate-900">${escapeHtml(order.clientName)}</div>
+              <div class="text-slate-500">CNPJ: ${escapeHtml(order.cnpj)}</div>
+              ${
+                order.mercosNumber
+                  ? `<div class="font-bold text-indigo-700 mt-0.5">Nº Mercos: ${escapeHtml(order.mercosNumber)}</div>`
+                  : ''
+              }
+            </div>
+          </div>
+
+          ${
+            isBlockedNow
+              ? `
+                <div class="rounded-xl border border-orange-300 bg-orange-50 p-3.5 text-xs text-orange-950">
+                  <div class="font-extrabold uppercase tracking-wide text-orange-800">Barrado no Financeiro</div>
+                  <p class="mt-1"><strong>Motivo:</strong> ${escapeHtml(order.financialBlockReason || 'Motivo não informado.')}</p>
+                </div>
+              `
+              : ''
+          }
+
+          ${
+            order.status === 'Cancelado'
+              ? `
+                <div class="rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-xs text-rose-950">
+                  <div class="font-extrabold uppercase tracking-wide text-rose-800">Pedido Cancelado</div>
+                  <p class="mt-1"><strong>Motivo:</strong> ${escapeHtml(order.cancelReason || 'Motivo não informado.')}</p>
+                </div>
+              `
+              : ''
+          }
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pt-1 border-t border-slate-100">
+            <div>
+              ${
+                order.sellerAttachment
+                  ? `<span>Anexo vendedor: <strong>${escapeHtml(order.sellerAttachment)}</strong></span>`
+                  : '<span>Sem anexo do vendedor</span>'
+              }
+            </div>
+            <div>
+              ${
+                order.adminAttachment
+                  ? `<span class="text-emerald-700 font-bold">Retorno gestão: ${escapeHtml(order.adminAttachment)}</span>`
+                  : '<span class="text-amber-700 font-semibold">Aguardando retorno da gestão</span>'
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSellerStatusReport(sellerOrders) {
+      const totalCount = sellerOrders.length;
+      const pendingCount = sellerOrders.filter((o) => getSellerEffectiveStatus(o) === 'Pendente').length;
+      const attendedCount = sellerOrders.filter((o) => getSellerEffectiveStatus(o) === 'Atendido').length;
+      const blockedCount = sellerOrders.filter(
+        (o) => Boolean(o.isBlocked) && !Boolean(o.isAuthorizedBySeller)
+      ).length;
+      const canceledCount = sellerOrders.filter((o) => getSellerEffectiveStatus(o) === 'Cancelado').length;
+
+      const filtered = sellerOrders.filter((o) => {
+        const effStatus = getSellerEffectiveStatus(o);
+        const isBlockedNow = Boolean(o.isBlocked) && !Boolean(o.isAuthorizedBySeller);
+        const statusOpt = getOrderStatusOption(o);
+
+        let matchStatus = true;
+        if (state.sellerReportStatusFilter !== 'ALL') {
+          if (state.sellerReportStatusFilter === 'Barrado') {
+            matchStatus = isBlockedNow || statusOpt === 'Barrado';
+          } else if (state.sellerReportStatusFilter === 'Liberado pela fábrica') {
+            matchStatus = statusOpt === 'Liberado pela fábrica';
+          } else if (state.sellerReportStatusFilter === 'Liberado pelo vendedor') {
+            matchStatus = statusOpt === 'Liberado pelo vendedor' || Boolean(o.isAuthorizedBySeller);
+          } else {
+            matchStatus = effStatus === state.sellerReportStatusFilter;
+          }
+        }
+
+        const matchBrand =
+          state.sellerReportBrandFilter === 'ALL' || o.brand === state.sellerReportBrandFilter;
+
+        const searchQuery = (state.sellerReportSearch || '').trim().toLowerCase();
+        const matchSearch =
+          !searchQuery ||
+          [
+            `#${o.id}`,
+            String(o.id),
+            o.clientName || '',
+            o.cnpj || '',
+            o.mercosNumber || '',
+            o.brand || '',
+            statusOpt || ''
+          ]
+            .join(' ')
+            .toLowerCase()
+            .includes(searchQuery);
+
+        return matchStatus && matchBrand && matchSearch;
+      });
+
+      return `
+        <div class="space-y-5">
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4">
+              <div class="text-[11px] font-bold text-slate-500 uppercase">Total</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${totalCount}</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-amber-200 p-4">
+              <div class="text-[11px] font-bold text-amber-700 uppercase">Pendentes</div>
+              <div class="text-2xl font-extrabold text-amber-800 mt-1">${pendingCount}</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-emerald-200 p-4">
+              <div class="text-[11px] font-bold text-emerald-700 uppercase">Atendidos</div>
+              <div class="text-2xl font-extrabold text-emerald-800 mt-1">${attendedCount}</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-orange-200 p-4">
+              <div class="text-[11px] font-bold text-orange-700 uppercase">Barrados</div>
+              <div class="text-2xl font-extrabold text-orange-800 mt-1">${blockedCount}</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-rose-200 p-4">
+              <div class="text-[11px] font-bold text-rose-700 uppercase">Cancelados</div>
+              <div class="text-2xl font-extrabold text-rose-800 mt-1">${canceledCount}</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Status</label>
+              <select
+                onchange="state.sellerReportStatusFilter = this.value; render()"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+              >
+                <option value="ALL" ${state.sellerReportStatusFilter === 'ALL' ? 'selected' : ''}>Todos os status</option>
+                <option value="Pendente" ${state.sellerReportStatusFilter === 'Pendente' ? 'selected' : ''}>Pendente</option>
+                <option value="Atendido" ${state.sellerReportStatusFilter === 'Atendido' ? 'selected' : ''}>Atendido</option>
+                <option value="Liberado pela fábrica" ${state.sellerReportStatusFilter === 'Liberado pela fábrica' ? 'selected' : ''}>Liberado pela fábrica</option>
+                <option value="Liberado pelo vendedor" ${state.sellerReportStatusFilter === 'Liberado pelo vendedor' ? 'selected' : ''}>Liberado pelo vendedor</option>
+                <option value="Barrado" ${state.sellerReportStatusFilter === 'Barrado' ? 'selected' : ''}>Barrado</option>
+                <option value="Cancelado" ${state.sellerReportStatusFilter === 'Cancelado' ? 'selected' : ''}>Cancelado</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Marca</label>
+              <select
+                onchange="state.sellerReportBrandFilter = this.value; render()"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+              >
+                <option value="ALL" ${state.sellerReportBrandFilter === 'ALL' ? 'selected' : ''}>Todas as marcas</option>
+                ${state.brands
+                  .map(
+                    (b) =>
+                      `<option value="${escapeHtml(b.name)}" ${
+                        state.sellerReportBrandFilter === b.name ? 'selected' : ''
+                      }>${escapeHtml(b.name)}</option>`
+                  )
+                  .join('')}
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Buscar</label>
+              <input
+                type="text"
+                value="${escapeHtml(state.sellerReportSearch)}"
+                oninput="state.sellerReportSearch = this.value; render()"
+                placeholder="Cliente, CNPJ, Nº Mercos ou #ID..."
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase text-[11px]">
+                  <th class="py-3 px-4">Pedido</th>
+                  <th class="py-3 px-4">Marca</th>
+                  <th class="py-3 px-4">Cliente / CNPJ</th>
+                  <th class="py-3 px-4">Nº Mercos</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4">Observações / Motivos</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${
+                  filtered.length === 0
+                    ? `<tr><td colspan="6" class="py-6 text-center text-slate-500">Nenhum pedido encontrado no relatório.</td></tr>`
+                    : filtered
+                        .map((o) => {
+                          const effStatus = getSellerEffectiveStatus(o);
+                          const isBlockedNow = Boolean(o.isBlocked) && !Boolean(o.isAuthorizedBySeller);
+                          const statusOpt = getOrderStatusOption(o);
+                          const notes = [];
+                          if (statusOpt) notes.push(statusOpt);
+                          if (isBlockedNow && o.financialBlockReason) notes.push(`Motivo Barrado: ${o.financialBlockReason}`);
+                          if (o.status === 'Cancelado' && o.cancelReason) notes.push(`Motivo Cancelamento: ${o.cancelReason}`);
+                          if (o.adminAttachment) notes.push(`Anexo: ${o.adminAttachment}`);
+
+                          return `
+                            <tr>
+                              <td class="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">#${o.id} &bull; ${escapeHtml(o.createdAt)}</td>
+                              <td class="py-3 px-4 font-semibold text-slate-800">${escapeHtml(o.brand)}</td>
+                              <td class="py-3 px-4">
+                                <div class="font-semibold text-slate-900">${escapeHtml(o.clientName)}</div>
+                                <div class="text-slate-500">${escapeHtml(o.cnpj)}</div>
+                              </td>
+                              <td class="py-3 px-4 font-bold text-indigo-700">${escapeHtml(o.mercosNumber || '&mdash;')}</td>
+                              <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(effStatus)}</td>
+                              <td class="py-3 px-4 text-slate-700">${escapeHtml(notes.join(' &bull; ') || '&mdash;')}</td>
+                            </tr>
+                          `;
+                        })
+                        .join('')
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== VISÃO DA GESTÃO UNIFICADA (ADM & CHEFE) ====================
+    function renderManagementView() {
+      const isChief = state.currentUser.role === 'chief';
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 no-print">
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+                  ${isChief ? 'Painel do Chefe' : 'Painel do ADM'}
+                </h1>
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">
+                  Autorizações Unificadas
+                </span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-500">
+                Gerencie pedidos, cadastros${isChief ? ' (incluindo ADMs)' : ''}, catálogos (até 10 arquivos/marca) e relatórios.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onclick="setManagementTab('orders')"
+                class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  state.managementTab === 'orders'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
+                }"
+              >
+                Fila de Pedidos (${state.orders.length})
+              </button>
+              <button
+                type="button"
+                onclick="setManagementTab('registrations')"
+                class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  state.managementTab === 'registrations'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
+                }"
+              >
+                Cadastros
+              </button>
+              <button
+                type="button"
+                onclick="setManagementTab('catalogs')"
+                class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  state.managementTab === 'catalogs'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
+                }"
+              >
+                Catálogos
+              </button>
+              <button
+                type="button"
+                onclick="setManagementTab('reports')"
+                class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  state.managementTab === 'reports'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
+                }"
+              >
+                Relatórios
+              </button>
+            </div>
+          </div>
+
+          ${
+            state.managementTab === 'orders'
+              ? renderManagementOrdersQueue()
+              : state.managementTab === 'registrations'
+              ? renderRegistrationsView()
+              : state.managementTab === 'catalogs'
+              ? renderCatalogsView()
+              : renderReportsView()
+          }
+        </div>
+      `;
+    }
+
+    function renderManagementOrdersQueue() {
+      const query = (state.adminSearchQuery || '').trim().toLowerCase();
+
+      const filteredOrders = state.orders.filter((o) => {
+        const isBlockedNow = Boolean(o.isBlocked) && !Boolean(o.isAuthorizedBySeller);
+        const statusOpt = getOrderStatusOption(o);
+
+        let matchStatus = true;
+        if (state.adminStatusFilter !== 'ALL') {
+          if (state.adminStatusFilter === 'Barrado') {
+            matchStatus = isBlockedNow || statusOpt === 'Barrado';
+          } else if (state.adminStatusFilter === 'Liberado pela fábrica') {
+            matchStatus = statusOpt === 'Liberado pela fábrica';
+          } else if (state.adminStatusFilter === 'Liberado pelo vendedor') {
+            matchStatus = statusOpt === 'Liberado pelo vendedor' || Boolean(o.isAuthorizedBySeller);
+          } else {
+            matchStatus = o.status === state.adminStatusFilter;
+          }
+        }
+
+        const matchBrand = state.adminBrandFilter === 'ALL' || o.brand === state.adminBrandFilter;
+
+        const matchQuery =
+          !query ||
+          [
+            `#${o.id}`,
+            String(o.id),
+            o.clientName || '',
+            o.cnpj || '',
+            o.mercosNumber || '',
+            o.sellerName || '',
+            o.brand || ''
+          ]
+            .join(' ')
+            .toLowerCase()
+            .includes(query);
+
+        return matchStatus && matchBrand && matchQuery;
+      });
+
+      return `
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Filtrar por Status</label>
+              <select
+                onchange="state.adminStatusFilter = this.value; render()"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+              >
+                <option value="ALL" ${state.adminStatusFilter === 'ALL' ? 'selected' : ''}>Todos os pedidos</option>
+                <option value="Pendente" ${state.adminStatusFilter === 'Pendente' ? 'selected' : ''}>Pendente</option>
+                <option value="Atendido" ${state.adminStatusFilter === 'Atendido' ? 'selected' : ''}>Atendido</option>
+                <option value="Liberado pela fábrica" ${state.adminStatusFilter === 'Liberado pela fábrica' ? 'selected' : ''}>Liberado pela fábrica</option>
+                <option value="Liberado pelo vendedor" ${state.adminStatusFilter === 'Liberado pelo vendedor' ? 'selected' : ''}>Liberado pelo vendedor</option>
+                <option value="Barrado" ${state.adminStatusFilter === 'Barrado' ? 'selected' : ''}>Barrado</option>
+                <option value="Cancelado" ${state.adminStatusFilter === 'Cancelado' ? 'selected' : ''}>Cancelado</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Filtrar por Marca</label>
+              <select
+                onchange="state.adminBrandFilter = this.value; render()"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+              >
+                <option value="ALL" ${state.adminBrandFilter === 'ALL' ? 'selected' : ''}>Todas as marcas</option>
+                ${state.brands
+                  .map(
+                    (b) =>
+                      `<option value="${escapeHtml(b.name)}" ${
+                        state.adminBrandFilter === b.name ? 'selected' : ''
+                      }>${escapeHtml(b.name)}</option>`
+                  )
+                  .join('')}
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Buscar</label>
+              <input
+                type="text"
+                value="${escapeHtml(state.adminSearchQuery)}"
+                oninput="state.adminSearchQuery = this.value; render()"
+                placeholder="Cliente, CNPJ, Nº Mercos, vendedor..."
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          ${
+            filteredOrders.length === 0
+              ? `
+                <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+                  Nenhum pedido encontrado com os filtros atuais.
+                </div>
+              `
+              : filteredOrders.map((o) => renderAdminOrderCard(o)).join('')
+          }
+        </div>
+      `;
+    }
+
+    function renderAdminOrderCard(order) {
+      const draft = ensureAdminDraft(order.id);
+      const isBlockedNow = Boolean(order.isBlocked) && !Boolean(order.isAuthorizedBySeller);
+      const statusOpt = getOrderStatusOption(order);
+      const needsMercosAndReturn = order.status !== 'Cancelado' && !order.adminAttachment;
+
+      return `
+        <div class="bg-white rounded-2xl border ${
+          needsMercosAndReturn ? 'border-indigo-300/90' : 'border-slate-200'
+        } shadow-xs p-5 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-extrabold text-slate-900">Pedido #${order.id}</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                  order.status === 'Atendido'
+                    ? 'bg-emerald-100 text-emerald-900'
+                    : order.status === 'Cancelado'
+                    ? 'bg-rose-100 text-rose-900'
+                    : 'bg-amber-100 text-amber-900'
+                }">
+                  ${escapeHtml(order.status)}
+                </span>
+                ${
+                  needsMercosAndReturn
+                    ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">
+                        Aguarda Nº Mercos + Retorno
+                      </span>`
+                    : ''
+                }
+                ${
+                  statusOpt
+                    ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-900">
+                        ${escapeHtml(statusOpt)}
+                      </span>`
+                    : ''
+                }
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                  ${escapeHtml(order.brand)}
+                </span>
+                ${
+                  order.isKit
+                    ? '<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800">KIT</span>'
+                    : ''
+                }
+              </div>
+              <p class="text-xs text-slate-500 mt-1">
+                Vendedor: <strong>${escapeHtml(order.sellerName)}</strong> &bull; Criado em ${escapeHtml(order.createdAt)}
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onclick="openEditOrderModal(${order.id})"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition cursor-pointer"
+              >
+                Editar
+              </button>
+              ${
+                order.status !== 'Cancelado'
+                  ? `
+                    <button
+                      type="button"
+                      onclick="openCancelOrderModal(${order.id})"
+                      class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer"
+                    >
+                      Cancelar Pedido
+                    </button>
+                  `
+                  : `
+                    <button
+                      type="button"
+                      onclick="reopenOrder(${order.id})"
+                      class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition cursor-pointer"
+                    >
+                      Reabrir
+                    </button>
+                  `
+              }
+              <button
+                type="button"
+                onclick="deleteOrder(${order.id})"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 transition cursor-pointer"
+              >
+                Excluir
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+            <div>
+              <span class="text-slate-500 block">Cliente</span>
+              <strong class="text-slate-900">${escapeHtml(order.clientName || '&mdash;')}</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 block">CNPJ</span>
+              <strong class="text-slate-900">${escapeHtml(order.cnpj || '&mdash;')}</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Número Mercos Atual</span>
+              <strong class="text-indigo-700">${escapeHtml(order.mercosNumber || 'Não informado')}</strong>
+            </div>
+          </div>
+
+          ${
+            isBlockedNow
+              ? `
+                <div class="rounded-xl border border-orange-300 bg-orange-50 p-3 text-xs text-orange-950">
+                  <strong>Barrado no Financeiro:</strong> ${escapeHtml(order.financialBlockReason || 'Sem motivo')}
+                </div>
+              `
+              : ''
+          }
+
+          ${
+            order.status === 'Cancelado'
+              ? `
+                <div class="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs text-rose-950">
+                  <strong>Motivo do Cancelamento:</strong> ${escapeHtml(order.cancelReason || 'Sem motivo')}
+                </div>
+              `
+              : ''
+          }
+
+          <!-- Controles de Status e Autorização -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Status do Pedido</label>
+              <select
+                onchange="handleOrderStatusOptionChange(${order.id}, this.value)"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+              >
+                <option value="" ${statusOpt === '' ? 'selected' : ''}>Selecionar status...</option>
+                <option value="Liberado pela fábrica" ${statusOpt === 'Liberado pela fábrica' ? 'selected' : ''}>Liberado pela fábrica</option>
+                <option value="Liberado pelo vendedor" ${statusOpt === 'Liberado pelo vendedor' ? 'selected' : ''}>Liberado pelo vendedor</option>
+                <option value="Barrado" ${statusOpt === 'Barrado' ? 'selected' : ''}>Barrado</option>
+              </select>
+            </div>
+
+            <label class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-800 cursor-pointer">
+              <span>Autorizado pelo Vendedor</span>
+              <input
+                type="checkbox"
+                ${order.isAuthorizedBySeller ? 'checked' : ''}
+                onchange="toggleAuthorizedBySeller(${order.id}, this.checked)"
+                class="w-4 h-4 accent-emerald-600 cursor-pointer"
+              />
+            </label>
+
+            <label class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-800 cursor-pointer">
+              <span>Barrado no Financeiro</span>
+              <input
+                type="checkbox"
+                ${isBlockedNow ? 'checked' : ''}
+                onchange="handleFinancialBlockToggle(${order.id}, this.checked)"
+                class="w-4 h-4 accent-orange-600 cursor-pointer"
+              />
+            </label>
+          </div>
+
+          <!-- Envio de retorno ao vendedor com Nº Mercos obrigatório -->
+          <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-indigo-950">Retorno ao Vendedor (Nº Mercos Obrigatório)</span>
+              ${
+                order.sellerAttachment
+                  ? `<span class="text-slate-600">Anexo do vendedor: <strong>${escapeHtml(order.sellerAttachment)}</strong></span>`
+                  : '<span class="text-slate-500">Sem anexo do vendedor</span>'
+              }
+            </div>
+
+            ${
+              order.adminAttachment
+                ? `
+                  <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs">
+                    <span class="font-bold text-emerald-900">
+                      Anexo enviado: ${escapeHtml(order.adminAttachment)} ${
+                        order.mercosNumber ? `&bull; Mercos: ${escapeHtml(order.mercosNumber)}` : ''
+                      }
+                    </span>
+                    <button
+                      type="button"
+                      onclick="removeAdminAttachment(${order.id})"
+                      class="text-rose-700 hover:underline font-bold cursor-pointer"
+                    >
+                      Remover Anexo
+                    </button>
+                  </div>
+                `
+                : ''
+            }
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+              <div class="sm:col-span-4">
+                <input
+                  id="mercos-input-${order.id}"
+                  type="text"
+                  value="${escapeHtml(draft.mercosNumber)}"
+                  oninput="handleDraftMercosInput(${order.id}, this.value)"
+                  placeholder="Nº Mercos (obrigatório) *"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div class="sm:col-span-5">
+                <input
+                  type="file"
+                  onchange="handleDraftFileInput(${order.id}, this)"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-white cursor-pointer"
+                />
+              </div>
+
+              <div class="sm:col-span-3">
+                <button
+                  type="button"
+                  onclick="submitAdminReturnAttachment(${order.id})"
+                  class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer"
+                >
+                  Enviar Retorno
+                </button>
+              </div>
+            </div>
+            ${
+              draft.fileName
+                ? `<p class="text-[11px] font-semibold text-indigo-800">Arquivo pronto para envio: ${escapeHtml(draft.fileName)}</p>`
+                : ''
+            }
+          </div>
+
+          <!-- Histórico de horários -->
+          ${
+            Array.isArray(order.statusHistory) && order.statusHistory.length > 0
+              ? `
+                <details class="text-xs text-slate-600">
+                  <summary class="font-semibold text-slate-700 cursor-pointer hover:text-slate-900">
+                    Histórico de horários (${order.statusHistory.length})
+                  </summary>
+                  <ul class="mt-2 space-y-1 pl-4 list-disc text-[11px] text-slate-600">
+                    ${order.statusHistory
+                      .map((h) => `<li><strong>${escapeHtml(h.time)}:</strong> ${escapeHtml(h.text)}</li>`)
+                      .join('')}
+                  </ul>
+                </details>
+              `
+              : ''
+          }
+        </div>
+      `;
+    }
+
+    // ==================== CADASTROS (MARCAS, VENDEDORES, ADMs) ====================
+    function renderRegistrationsView() {
+      const isChief = canRegisterAdmins();
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onclick="setRegistrationSubTab('brands')"
+              class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                state.registrationSubTab === 'brands'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
+              }"
+            >
+              Marcas (${state.brands.length})
+            </button>
+            <button
+              type="button"
+              onclick="setRegistrationSubTab('sellers')"
+              class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                state.registrationSubTab === 'sellers'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
+              }"
+            >
+              Vendedores (${state.sellers.length})
+            </button>
+            ${
+              isChief
+                ? `
+                  <button
+                    type="button"
+                    onclick="setRegistrationSubTab('admins')"
+                    class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                      state.registrationSubTab === 'admins'
+                        ? 'bg-amber-600 text-white'
+                        : 'bg-white text-amber-800 border border-amber-300 hover:bg-amber-50'
+                    }"
+                  >
+                    Cadastrar ADMs &bull; Exclusivo Chefe (${state.admins.length})
+                  </button>
+                `
+                : ''
+            }
+          </div>
+
+          ${
+            state.registrationSubTab === 'brands'
+              ? renderBrandsRegistrationPanel()
+              : state.registrationSubTab === 'sellers'
+              ? renderSellersRegistrationPanel()
+              : renderAdminsRegistrationPanel()
+          }
+        </div>
+      `;
+    }
+
+    function renderBrandsRegistrationPanel() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form
+            onsubmit="handleAddBrand(event)"
+            class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4"
+          >
+            <h3 class="text-base font-bold text-slate-900">Cadastrar Nova Marca</h3>
+
+            <div>
+              <label for="new-brand-name" class="block text-xs font-semibold text-slate-700 mb-1">
+                Nome da Marca <span class="text-rose-600">*</span>
+              </label>
+              <input
+                id="new-brand-name"
+                type="text"
+                required
+                value="${escapeHtml(state.newBrandName)}"
+                oninput="state.newBrandName = this.value"
+                placeholder="Ex: Lumina Decor"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="new-brand-desc" class="block text-xs font-semibold text-slate-700 mb-1">
+                Descrição
+              </label>
+              <textarea
+                id="new-brand-desc"
+                rows="2"
+                value="${escapeHtml(state.newBrandDescription)}"
+                oninput="state.newBrandDescription = this.value"
+                placeholder="Linha de produtos e foco comercial..."
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              ></textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">
+                Arquivos Iniciais (até ${MAX_CATALOG_FILES_PER_BRAND})
+              </label>
+              <input
+                type="file"
+                multiple
+                onchange="handleNewBrandFilesSelect(this)"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white cursor-pointer"
+              />
+              ${
+                state.newBrandPendingFiles.length > 0
+                  ? `
+                    <ul class="mt-2 space-y-1">
+                      ${state.newBrandPendingFiles
+                        .map(
+                          (f) => `
+                            <li class="flex items-center justify-between text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+                              <span class="truncate font-medium">${escapeHtml(f.name)} (${escapeHtml(f.sizeLabel)})</span>
+                              <button
+                                type="button"
+                                onclick="removePendingBrandFile('${escapeHtml(f.id)}')"
+                                class="text-rose-600 font-bold ml-2 cursor-pointer"
+                              >
+                                &times;
+                              </button>
+                            </li>
+                          `
+                        )
+                        .join('')}
+                    </ul>
+                  `
+                  : ''
+              }
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer"
+            >
+              Salvar Marca
+            </button>
+          </form>
+
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-3">
+            <h3 class="text-base font-bold text-slate-900">Marcas Cadastradas (${state.brands.length})</h3>
+            <div class="space-y-2.5">
+              ${state.brands
+                .map((b) => {
+                  const files = normalizeBrandCatalogs(b);
+                  return `
+                    <div class="rounded-xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div class="font-bold text-sm text-slate-900">${escapeHtml(b.name)}</div>
+                        <div class="text-xs text-slate-500">${escapeHtml(b.description || '')}</div>
+                      </div>
+                      <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">
+                        ${files.length}/${MAX_CATALOG_FILES_PER_BRAND} arquivo(s)
+                      </span>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSellersRegistrationPanel() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form
+            onsubmit="handleAddSeller(event)"
+            class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4"
+          >
+            <h3 class="text-base font-bold text-slate-900">Cadastrar Novo Vendedor</h3>
+
+            <div>
+              <label for="new-seller-name" class="block text-xs font-semibold text-slate-700 mb-1">
+                Nome do Vendedor <span class="text-rose-600">*</span>
+              </label>
+              <input
+                id="new-seller-name"
+                type="text"
+                required
+                value="${escapeHtml(state.newSellerName)}"
+                oninput="state.newSellerName = this.value"
+                placeholder="Ex: Fernanda Souza"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="new-seller-email" class="block text-xs font-semibold text-slate-700 mb-1">
+                E-mail <span class="text-rose-600">*</span>
+              </label>
+              <input
+                id="new-seller-email"
+                type="email"
+                required
+                value="${escapeHtml(state.newSellerEmail)}"
+                oninput="state.newSellerEmail = this.value"
+                placeholder="fernanda@empresa.com"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="new-seller-region" class="block text-xs font-semibold text-slate-700 mb-1">
+                Região / Carteira
+              </label>
+              <input
+                id="new-seller-region"
+                type="text"
+                value="${escapeHtml(state.newSellerRegion)}"
+                oninput="state.newSellerRegion = this.value"
+                placeholder="Ex: Sul / Sudeste"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer"
+            >
+              Cadastrar Vendedor
+            </button>
+          </form>
+
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-3">
+            <h3 class="text-base font-bold text-slate-900">Vendedores Cadastrados (${state.sellers.length})</h3>
+            <div class="space-y-2.5">
+              ${state.sellers
+                .map(
+                  (s) => `
+                    <div class="rounded-xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div class="flex items-center gap-2">
+                          <span class="font-bold text-sm text-slate-900">${escapeHtml(s.name)}</span>
+                          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                            s.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'
+                          }">
+                            ${s.active ? 'Ativo' : 'Inativo'}
+                          </span>
+                        </div>
+                        <div class="text-xs text-slate-500">${escapeHtml(s.email)} &bull; ${escapeHtml(s.region || 'Nacional')}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onclick="toggleSellerActive('${escapeHtml(s.id)}')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition cursor-pointer"
+                      >
+                        ${s.active ? 'Desativar' : 'Ativar'}
+                      </button>
+                    </div>
+                  `
+                )
+                .join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminsRegistrationPanel() {
+      if (!canRegisterAdmins()) {
+        return `
+          <div class="bg-white rounded-2xl border border-amber-200 p-6 text-sm text-amber-900">
+            Apenas o perfil <strong>Chefe</strong> tem permissão para cadastrar novos ADMs.
+          </div>
+        `;
+      }
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form
+            onsubmit="handleAddAdmin(event)"
+            class="lg:col-span-5 bg-white rounded-2xl border border-amber-200 shadow-xs p-5 space-y-4"
+          >
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Permissão do Chefe</span>
+              <h3 class="text-base font-bold text-slate-900 mt-0.5">Cadastrar Novo ADM</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Adicione novos administradores para operar a fila e relatórios.</p>
+            </div>
+
+            <div>
+              <label for="new-admin-name" class="block text-xs font-semibold text-slate-700 mb-1">
+                Nome do ADM <span class="text-rose-600">*</span>
+              </label>
+              <input
+                id="new-admin-name"
+                type="text"
+                required
+                value="${escapeHtml(state.newAdminName)}"
+                oninput="state.newAdminName = this.value"
+                placeholder="Ex: Marcos Almeida"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="new-admin-email" class="block text-xs font-semibold text-slate-700 mb-1">
+                E-mail <span class="text-rose-600">*</span>
+              </label>
+              <input
+                id="new-admin-email"
+                type="email"
+                required
+                value="${escapeHtml(state.newAdminEmail)}"
+                oninput="state.newAdminEmail = this.value"
+                placeholder="marcos.adm@empresa.com"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="new-admin-sector" class="block text-xs font-semibold text-slate-700 mb-1">
+                Setor / Área
+              </label>
+              <input
+                id="new-admin-sector"
+                type="text"
+                value="${escapeHtml(state.newAdminSector)}"
+                oninput="state.newAdminSector = this.value"
+                placeholder="Ex: Faturamento / Expedição"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition cursor-pointer"
+            >
+              Cadastrar ADM
+            </button>
+          </form>
+
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-3">
+            <h3 class="text-base font-bold text-slate-900">ADMs Cadastrados (${state.admins.length})</h3>
+            <div class="space-y-2.5">
+              ${state.admins
+                .map(
+                  (a) => `
+                    <div class="rounded-xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div class="flex items-center gap-2">
+                          <span class="font-bold text-sm text-slate-900">${escapeHtml(a.name)}</span>
+                          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                            a.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'
+                          }">
+                            ${a.active ? 'Ativo' : 'Inativo'}
+                          </span>
+                        </div>
+                        <div class="text-xs text-slate-500">${escapeHtml(a.email)} &bull; ${escapeHtml(a.sector || 'Gestão')}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onclick="toggleAdminActive('${escapeHtml(a.id)}')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition cursor-pointer"
+                      >
+                        ${a.active ? 'Desativar' : 'Ativar'}
+                      </button>
+                    </div>
+                  `
+                )
+                .join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== CATÁLOGOS (ATÉ 10 ARQUIVOS POR MARCA) ====================
+    function renderCatalogsView() {
+      const storageInfo = getStorageUsageInfo();
+
+      return `
+        <div class="space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Catálogos por Marca</h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Envie, baixe ou remova até <strong>${MAX_CATALOG_FILES_PER_BRAND} arquivos anexados</strong> para cada marca.
+              </p>
+            </div>
+            <div class="text-right bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2">
+              <div class="text-[11px] font-bold text-slate-600">Uso de Armazenamento Local</div>
+              <div class="text-xs font-extrabold text-slate-900">${escapeHtml(storageInfo.sizeLabel)} (${storageInfo.percent}%)</div>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            ${state.brands
+              .map((brand) => {
+                const files = normalizeBrandCatalogs(brand);
+                return `
+                  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                          <h3 class="text-base font-bold text-slate-900">${escapeHtml(brand.name)}</h3>
+                          <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">
+                            ${files.length} / ${MAX_CATALOG_FILES_PER_BRAND} arquivos
+                          </span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">${escapeHtml(brand.description || '')}</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Atualizado em ${escapeHtml(brand.updatedAt || '&mdash;')}</p>
+                      </div>
+
+                      <label class="inline-flex items-center px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer">
+                        <span>Subir Catálogo(s)</span>
+                        <input
+                          type="file"
+                          multiple
+                          class="hidden"
+                          onchange="handleBrandCatalogUpload('${escapeHtml(brand.id)}', this)"
+                        />
+                      </label>
+                    </div>
+
+                    ${
+                      files.length === 0
+                        ? `<div class="rounded-xl border border-dashed border-slate-300 p-4 text-xs text-slate-500 text-center">Nenhum arquivo anexado nesta marca ainda.</div>`
+                        : `
+                          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                            ${files
+                              .map(
+                                (f) => `
+                                  <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center justify-between gap-2">
+                                    <div class="min-w-0">
+                                      <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(f.name)}</div>
+                                      <div class="text-[11px] text-slate-500">${escapeHtml(f.sizeLabel)} &bull; ${escapeHtml(f.uploadedAt)}</div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                      <button
+                                        type="button"
+                                        onclick="downloadBrandCatalogFile('${escapeHtml(brand.id)}', '${escapeHtml(f.id)}')"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 cursor-pointer"
+                                      >
+                                        Baixar
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onclick="removeBrandCatalogFile('${escapeHtml(brand.id)}', '${escapeHtml(f.id)}')"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer"
+                                      >
+                                        &times;
+                                      </button>
+                                    </div>
+                                  </div>
+                                `
+                              )
+                              .join('')}
+                          </div>
+                        `
+                    }
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== RELATÓRIOS ====================
+    function renderReportsView() {
+      const reportRows = getFilteredReportOrders();
+      const summaryPending = reportRows.filter((o) => getSellerEffectiveStatus(o) === 'Pendente').length;
+      const summaryAttended = reportRows.filter((o) => o.status === 'Atendido').length;
+      const summaryBlocked = reportRows.filter(
+        (o) => (Boolean(o.isBlocked) && !Boolean(o.isAuthorizedBySeller)) || getOrderStatusOption(o) === 'Barrado'
+      ).length;
+      const summaryCanceled = reportRows.filter((o) => o.status === 'Cancelado').length;
+
+      const categories = [
+        { key: 'ALL', label: 'Relatório Geral' },
+        { key: 'Pendente', label: 'Pendentes' },
+        { key: 'Atendido', label: 'Atendidos' },
+        { key: 'Liberado pela fábrica', label: 'Liberado pela fábrica' },
+        { key: 'Liberado pelo vendedor', label: 'Liberado pelo vendedor' },
+        { key: 'Barrado', label: 'Barrado' },
+        { key: 'Cancelado', label: 'Cancelados' }
+      ];
+
+      return `
+        <div class="space-y-5">
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 no-print">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4">
+              <div class="text-[11px] font-bold text-slate-500 uppercase">Filtrados</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${reportRows.length}</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-amber-200 p-4">
+              <div class="text-[11px] font-bold text-amber-700 uppercase">Pendentes</div>
+              <div class="text-2xl font-extrabold text-amber-800 mt-1">${summaryPending}</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-emerald-200 p-4">
+              <div class="text-[11px] font-bold text-emerald-700 uppercase">Atendidos</div>
+              <div class="text-2xl font-extrabold text-emerald-800 mt-1">${summaryAttended}</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-orange-200 p-4">
+              <div class="text-[11px] font-bold text-orange-700 uppercase">Barrados</div>
+              <div class="text-2xl font-extrabold text-orange-800 mt-1">${summaryBlocked}</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-rose-200 p-4">
+              <div class="text-[11px] font-bold text-rose-700 uppercase">Cancelados</div>
+              <div class="text-2xl font-extrabold text-rose-800 mt-1">${summaryCanceled}</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900">Relatórios de Pedidos</h2>
+                <p class="text-xs text-slate-500">
+                  Exibindo <strong>${reportRows.length}</strong> pedido(s) conforme os filtros selecionados.
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 no-print">
+                <button
+                  type="button"
+                  onclick="saveCurrentReportPreset()"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition cursor-pointer"
+                >
+                  Salvar Filtro Atual
+                </button>
+                <button
+                  type="button"
+                  onclick="resetReportFilters()"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition cursor-pointer"
+                >
+                  Limpar Filtros
+                </button>
+                <button
+                  type="button"
+                  onclick="exportReportCSV()"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer"
+                >
+                  Exportar CSV
+                </button>
+                <button
+                  type="button"
+                  onclick="window.print()"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer"
+                >
+                  Imprimir / PDF
+                </button>
+              </div>
+            </div>
+
+            ${
+              Array.isArray(state.savedReportPresets) && state.savedReportPresets.length > 0
+                ? `
+                  <div class="flex flex-wrap items-center gap-2 pt-1 no-print">
+                    <span class="text-[11px] font-bold text-slate-500">Atalhos salvos:</span>
+                    ${state.savedReportPresets
+                      .map(
+                        (preset) => `
+                          <button
+                            type="button"
+                            onclick="applyReportPreset('${escapeHtml(preset.id)}')"
+                            class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 border border-slate-200 transition cursor-pointer"
+                          >
+                            ${escapeHtml(preset.label)}
+                          </button>
+                        `
+                      )
+                      .join('')}
+                  </div>
+                `
+                : ''
+            }
+
+            <div class="flex flex-wrap gap-2 no-print">
+              ${categories
+                .map(
+                  (cat) => `
+                    <button
+                      type="button"
+                      onclick="state.reportCategory = '${escapeHtml(cat.key)}'; render()"
+                      class="px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                        state.reportCategory === cat.key
+                          ? 'bg-indigo-600 text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }"
+                    >
+                      ${escapeHtml(cat.label)}
+                    </button>
+                  `
+                )
+                .join('')}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 no-print">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Vendedor</label>
+                <select
+                  onchange="state.reportSeller = this.value; render()"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+                >
+                  <option value="ALL" ${state.reportSeller === 'ALL' ? 'selected' : ''}>Todos os vendedores</option>
+                  ${state.sellers
+                    .map(
+                      (s) =>
+                        `<option value="${escapeHtml(s.name)}" ${
+                          state.reportSeller === s.name ? 'selected' : ''
+                        }>${escapeHtml(s.name)}</option>`
+                    )
+                    .join('')}
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Marca</label>
+                <select
+                  onchange="state.reportBrand = this.value; render()"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+                >
+                  <option value="ALL" ${state.reportBrand === 'ALL' ? 'selected' : ''}>Todas as marcas</option>
+                  ${state.brands
+                    .map(
+                      (b) =>
+                        `<option value="${escapeHtml(b.name)}" ${
+                          state.reportBrand === b.name ? 'selected' : ''
+                        }>${escapeHtml(b.name)}</option>`
+                    )
+                    .join('')}
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Data Inicial</label>
+                <input
+                  type="date"
+                  value="${escapeHtml(state.reportDateFrom)}"
+                  oninput="state.reportDateFrom = this.value; render()"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Data Final</label>
+                <input
+                  type="date"
+                  value="${escapeHtml(state.reportDateTo)}"
+                  oninput="state.reportDateTo = this.value; render()"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Busca</label>
+                <input
+                  type="text"
+                  value="${escapeHtml(state.reportSearch)}"
+                  oninput="state.reportSearch = this.value; render()"
+                  placeholder="Cliente, CNPJ, Mercos, #ID..."
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase text-[11px]">
+                  <th class="py-3 px-3">ID</th>
+                  <th class="py-3 px-3">Data</th>
+                  <th class="py-3 px-3">Vendedor</th>
+                  <th class="py-3 px-3">Marca</th>
+                  <th class="py-3 px-3">Cliente / CNPJ</th>
+                  <th class="py-3 px-3">Nº Mercos</th>
+                  <th class="py-3 px-3">Status</th>
+                  <th class="py-3 px-3">Detalhes / Motivos</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${
+                  reportRows.length === 0
+                    ? `<tr><td colspan="8" class="py-6 text-center text-slate-500">Nenhum pedido encontrado para os filtros selecionados.</td></tr>`
+                    : reportRows
+                        .map((o) => {
+                          const isBlockedNow = Boolean(o.isBlocked) && !Boolean(o.isAuthorizedBySeller);
+                          const statusOpt = getOrderStatusOption(o);
+                          const flags = [];
+                          if (statusOpt) flags.push(statusOpt);
+                          if (isBlockedNow && statusOpt !== 'Barrado') {
+                            flags.push(`Barrado (${o.financialBlockReason || 'Sem motivo'})`);
+                          } else if (isBlockedNow && o.financialBlockReason) {
+                            flags.push(`Motivo: ${o.financialBlockReason}`);
+                          }
+                          if (o.isAuthorizedBySeller && statusOpt !== 'Liberado pelo vendedor') {
+                            flags.push('Autorizado pelo Vendedor');
+                          }
+                          if (o.status === 'Cancelado') flags.push(`Cancelado (${o.cancelReason || 'Sem motivo'})`);
+                          if (o.isKit) flags.push('KIT');
+
+                          return `
+                            <tr>
+                              <td class="py-3 px-3 font-bold text-slate-900">#${o.id}</td>
+                              <td class="py-3 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(o.createdAt)}</td>
+                              <td class="py-3 px-3 font-semibold text-slate-800">${escapeHtml(o.sellerName)}</td>
+                              <td class="py-3 px-3 font-semibold text-slate-800">${escapeHtml(o.brand)}</td>
+                              <td class="py-3 px-3">
+                                <div class="font-semibold text-slate-900">${escapeHtml(o.clientName || '&mdash;')}</div>
+                                <div class="text-slate-500">${escapeHtml(o.cnpj || '&mdash;')}</div>
+                              </td>
+                              <td class="py-3 px-3 font-bold text-indigo-700">${escapeHtml(o.mercosNumber || '&mdash;')}</td>
+                              <td class="py-3 px-3 font-bold text-slate-900">
+                                <div>${escapeHtml(o.status)}</div>
+                                ${
+                                  statusOpt
+                                    ? `<div class="text-[11px] font-semibold text-indigo-700">${escapeHtml(statusOpt)}</div>`
+                                    : ''
+                                }
+                              </td>
+                              <td class="py-3 px-3 text-slate-700">${escapeHtml(flags.join(' &bull; ') || 'Normal')}</td>
+                            </tr>
+                          `;
+                        })
+                        .join('')
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== INICIALIZAÇÃO ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadAllData();
+      render();
+    });
+  </script>
+</body>
+</html>
